@@ -343,6 +343,18 @@ for _slug, _name, _cur, _cname in CITIES:
       '</div></body></html>') % (_name, _name, BASE, _slug, _css, _nav, _name, _name, _items, _slug, _cname, _cur, _name)
     open(os.path.join(OUT, "city", _slug + ".html"), "w", encoding="utf-8").write(_body)
 print("city pages", len(CITIES))
+_city_urls = ["%scity/%s.html" % (BASE, c[0]) for c in CITIES] + [BASE + "search.html", BASE + "offer.html", BASE + "order.html"]
+open(os.path.join(OUT, "sitemap-city.xml"), "w", encoding="utf-8").write(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    "".join("<url><loc>%s</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>\n" % u for u in _city_urls) +
+    "</urlset>\n")
+_sp = os.path.join(OUT, "sitemap_index.xml")
+_sx = open(_sp, encoding="utf-8").read()
+if "sitemap-city.xml" not in _sx:
+    _sx = _sx.replace("</sitemapindex>", "<sitemap><loc>%ssitemap-city.xml</loc></sitemap>\n</sitemapindex>" % BASE)
+    open(_sp, "w", encoding="utf-8").write(_sx)
+print("city sitemap", len(_city_urls))
+
 
 _search = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
   '<meta name="viewport" content="width=device-width,initial-scale=1"><title>بحث في 3039 مهنة — فريق ميا</title>'
