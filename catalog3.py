@@ -43,11 +43,12 @@ def load(lang):
 
 if os.path.exists("data/esco-data.json"):
     _raw = json.load(open("data/esco-data.json", encoding="utf-8"))
-    DATA = {l: {u: {"preferredLabel": v[0], "definition": v[1], "regulated": (v[2] if len(v) > 2 else None)} for u, v in d.items()} for l, d in _raw.items()}
+    DATA = {l: {u: {"preferredLabel": v[0], "definition": v[1], "regulated": (v[2] if len(v) > 2 else None), "iscoGroup": (v[3] if len(v) > 3 else None)} for u, v in d.items()} for l, d in _raw.items()}
     print("data bundled", {k: len(v) for k, v in DATA.items()})
 else:
     DATA = {l: load(l) for l in LANGS}
 en = DATA["en"]
+REL = json.load(open("related.json", encoding="utf-8")) if os.path.exists("related.json") else {}
 
 UI = {
  "ar": dict(t="خدمة رقمية من فريق ميا", get="بتستلم إيه بالظبط", only="مخرج رقمي فقط، بيتسلّم أونلاين", rev="جولة تعديلات واحدة مجانية بعد التسليم", pay="الدفع عند التسليم — مفيش دفع مقدم.", order="الطلب", inq="استفسار", ob="اطلب من الفورم (دقيقة واحدة)", ib="ابعت استفسار (دقيقة واحدة)", wa="واتساب", reg="المهنة دي منظّمة في بعض الدول. بنسلّم ملف رقمي فقط، وأي تنفيذ يخضع لترخيصك أو لمصدر محلي معتمد.", src="اسم المهنة من تصنيف ESCO الرسمي v1.2.1 (المفوضية الأوروبية).", cat="فهرس الخدمات"),
@@ -113,7 +114,7 @@ DESKS = {
    buyer={"ar":"مشاريع صغيرة وفريلانسرز","en":"Small businesses and freelancers","fr":"Petites entreprises et indépendants","de":"Kleine Firmen und Freelancer","es":"Pequeñas empresas y autónomos","it":"Piccole imprese e freelance","pt":"Pequenos negócios e freelancers"},
    egp=(200,1500)),
 }
-DESK_RULES = [("translat","translation"),("subtitl","transcription"),("caption","transcription"),("transcri","transcription"),
+DESK_RULES = [("translat","translation"),("interpret","translation"),("linguist","translation"),("subtitl","transcription"),("caption","transcription"),("transcri","transcription"),
  ("video","video"),("film","video"),("editor","video"),("broadcast","video"),("audio","audio"),("sound","audio"),("music","audio"),
  ("graphic","design"),("design","design"),("illustrat","design"),("artist","design"),("fashion","design"),("interior","design"),("photograph","design"),
  ("seo","seo"),("market","seo"),("content","seo"),("copywrit","seo"),("public relation","seo"),("advertis","seo"),("social","seo"),
@@ -244,6 +245,12 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 """
         path = os.path.join(OUT, "s", lang)
         os.makedirs(path, exist_ok=True)
+        if REL:
+            _ids = REL.get(str(i)) or []
+            if _ids:
+                _rb = "".join("<li><a href=\"/services/s/%s/%s\">%s</a></li>" % (lang, slug(k), html.escape(label(rows[k-1][0], lang, rows[k-1][1]))) for k in _ids)
+                _hdr = "مهن قريبة" if lang == "ar" else "Related occupations"
+                page = page.replace('<footer class="wrap">', "<h2>%s</h2><ul>%s</ul>" % (_hdr, _rb) + '<footer class="wrap">', 1)
         open(os.path.join(path, fn), "w", encoding="utf-8").write(page)
         sitemaps.setdefault(lang, []).append(BASE + "s/%s/%s" % (lang, fn))
     if True:
@@ -346,7 +353,7 @@ _search = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"
   '<div class="res" id="res"></div>'
   '<footer>النتائج من تصنيف ESCO الرسمي. <a href="/services/s/ar/">الفهرس الكامل</a> · <a href="/services/offer.html">الأسعار</a></footer>'
   '</div><script>'
-  'var D=[],DM={"\u062a\u0631\u062c\u0645\u0647":"translation","\u062a\u0635\u0645\u064a\u0645":"design","\u0633\u064a\u0648":"seo","seo":"seo","\u0628\u062d\u062b":"research","\u0627\u062f\u0627\u0631\u0647":"admin","\u0627\u062f\u062e\u0627\u0644":"admin","\u0645\u0633\u062a\u0646\u062f\u0627\u062a":"documents","\u0635\u0648\u062a":"audio","\u0635\u0648\u062a\u064a\u0627\u062a":"audio","\u0641\u064a\u062f\u064a\u0648":"video","\u062a\u0641\u0631\u064a\u063a":"transcription","\u0627\u062e\u0631\u0627\u062c":"video","\u0645\u0648\u0646\u062a\u0627\u062c":"video","data":"admin","entry":"admin","translation":"translation","design":"design","video":"video","audio":"audio","research":"research","admin":"admin"};var SYM={"\u0645\u062f\u062e\u0644":"\u0627\u062f\u062e\u0627\u0644","\u0645\u062f\u062e\u0644\u0647":"\u0627\u062f\u062e\u0627\u0644","\u0645\u062d\u0627\u0633\u0628\u0647":"\u0645\u062d\u0627\u0633\u0628","\u0645\u062a\u0631\u062c\u0645\u0647":"\u0645\u062a\u0631\u062c\u0645","\u0633\u0643\u0631\u062a\u064a\u0631":"\u0633\u0643\u0631\u062a\u0627\u0631\u064a\u0647"};'
+  'var D=[],DM={"\u062a\u0631\u062c\u0645\u0647":"translation","\u062a\u0635\u0645\u064a\u0645":"design","\u0633\u064a\u0648":"seo","seo":"seo","\u0628\u062d\u062b":"research","\u0627\u062f\u0627\u0631\u0647":"admin","\u0627\u062f\u062e\u0627\u0644":"admin","\u0645\u0633\u062a\u0646\u062f\u0627\u062a":"documents","\u0635\u0648\u062a":"audio","\u0635\u0648\u062a\u064a\u0627\u062a":"audio","\u0641\u064a\u062f\u064a\u0648":"video","\u062a\u0641\u0631\u064a\u063a":"transcription","\u0627\u062e\u0631\u0627\u062c":"video","\u0645\u0648\u0646\u062a\u0627\u062c":"video","data":"admin","entry":"admin","translation":"translation","design":"design","video":"video","audio":"audio","research":"research","admin":"admin"};var DN={translation:"ترجمة",design:"تصميم",seo:"سيو ومحتوى",research:"بحث",admin:"إداري",documents:"مستندات",audio:"صوت",video:"فيديو",transcription:"تفريغ"};var SYM={"\u0645\u062f\u062e\u0644":"\u0627\u062f\u062e\u0627\u0644","\u0645\u062f\u062e\u0644\u0647":"\u0627\u062f\u062e\u0627\u0644","\u0645\u062d\u0627\u0633\u0628\u0647":"\u0645\u062d\u0627\u0633\u0628","\u0645\u062a\u0631\u062c\u0645\u0647":"\u0645\u062a\u0631\u062c\u0645","\u0633\u0643\u0631\u062a\u064a\u0631":"\u0633\u0643\u0631\u062a\u0627\u0631\u064a\u0647"};'
   'fetch("/services/search-index.json").then(function(r){return r.json()}).then(function(d){D=d;go()});'
   'function norm(s){return (s||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/\u0621/g,"")}'
   'function run(t,needAll,arr){var src=arr||D;var out=[];for(var i=0;i<src.length;i++){var p=src[i];var L=norm(p[1]),E=norm(p[2]),S=norm(p[6]),K=norm(p[3]);var sc=0,hits=0;'
@@ -370,7 +377,7 @@ _search = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"
   'if(!out.length&&desk){out=run(tt,false,D)}'
   'var h="";for(var k=0;k<out.length;k++){var p=out[k][1];'
   'h+="<div class=\\"it\\"><a href=\\"/services/s/ar/esco-"+String(p[0]).padStart(4,"0")+".html\\">"+p[1]+"</a>"'
-  '+"<span class=\\"tag\\">"+p[3]+"</span><div class=\\"band\\">من "+p[4]+" إلى "+p[5]+" ج.م · <a href=\\"/services/order.html?desk="+p[3]+"\\">اطلب</a></div></div>"}'
+  '+"<span class=\\"tag\\">"+(DN[p[3]]||p[3])+"</span><div class=\\"band\\">من "+p[4]+" إلى "+p[5]+" ج.م · <a href=\\"/services/order.html?desk="+p[3]+"\\">اطلب</a></div></div>"}'
   'box.innerHTML=h||"<p class=\\"band\\">لا نتائج. جرّب كلمة أعم: مترجم، تصميم، بيانات، محتوى، صوت، فيديو.</p>"}'
   'document.getElementById("q").addEventListener("input",go);'
   '</script></body></html>') % (_css, _nav)
