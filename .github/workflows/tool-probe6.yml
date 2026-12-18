@@ -1,0 +1,33 @@
+name: tool-probe6
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: Screaming Frog headless crawl
+        shell: bash
+        run: |
+          set +e
+          ok() { echo "PROBE_RESULT screamingfrog OK :: $1"; }
+          no() { echo "PROBE_RESULT screamingfrog FAIL :: $1"; }
+          U="https://download.screamingfrog.co.uk/products/seo-spider/screamingfrogseospider_25.2_amd64.deb"
+          curl -sL --max-time 900 -o /tmp/sf.deb "$U"
+          got=$(sha256sum /tmp/sf.deb | cut -d' ' -f1)
+          [ "$got" != "4f1c0763b346b2150b80cf252eb48ba7aad891348bdb41aee334ad62ebc36a32" ] && { no "sha256 mismatch"; exit 0; }
+          sudo apt-get install -y -qq default-jre-headless >/dev/null 2>&1
+          sudo dpkg -i /tmp/sf.deb >/tmp/sfi.log 2>&1 || { sudo apt-get -f install -y -qq >/dev/null 2>&1; sudo dpkg -i /tmp/sf.deb >/tmp/sfi.log 2>&1; }
+          echo "=== help ==="
+          timeout 120 screamingfrogseospider --help 2>&1 | head -40
+          echo "=== crawl ==="
+          mkdir -p /tmp/sfout
+          timeout 600 screamingfrogseospider --headless --crawl https://example.com --save-crawl --output-folder /tmp/sfout --export-format csv --bulk-export "Internal:All" >/tmp/sfrun.log 2>&1
+          echo "exit=$?"
+          echo "--- run log ---"; tail -25 /tmp/sfrun.log
+          echo "--- files ---"; find /tmp/sfout -type f | head -10
+          n=$(find /tmp/sfout -type f | wc -l)
+          if [ "$n" -gt 0 ]; then ok "headless crawl produced $n files"; else no "still no output files"; fi
