@@ -111,6 +111,7 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
 <html lang="{lang}" dir="{'rtl' if lang in RTL else 'ltr'}">
 <head>
 <meta charset="utf-8">
+<script>(function(c,l,a,r,i,t,y){{c[a]=c[a]||function(){{(c[a].q=c[a].q||[]).push(arguments)}};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window,document,"clarity","script","zur7tcwaiz");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(ar_lab)} — {u['t']}</title>
 <meta name="description" content="{html.escape(ar_lab)}: {html.escape(definition[:150])} {cur}{eg}. {u['pay']}">
