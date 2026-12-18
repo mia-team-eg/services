@@ -1,0 +1,34 @@
+name: bge-m3 + opus-mt real task
+on: workflow_dispatch
+jobs:
+  test:
+    runs-on: ubuntu-latest          # ~7 GB RAM, 4 cores
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir sentence-transformers transformers sentencepiece sacremoses
+      - name: BGE-M3 embeddings (real task)
+        run: |
+          python - <<'PY'
+          from sentence_transformers import SentenceTransformer
+          m = SentenceTransformer("BAAI/bge-m3")
+          v = m.encode(["فريق ميا ستوديو للترجمة", "Mia Studio translation team", "We sell Arabic transcription"])
+          print("BGE_M3_DIMS", v.shape[1])
+          print("BGE_M3_ROWS", v.shape[0])
+          assert v.shape[1] == 1024, "unexpected dims"
+          PY
+      - name: OPUS-MT ar->en (real task)
+        run: |
+          python - <<'PY'
+          from transformers import MarianMTModel, MarianTokenizer
+          name = "Helsinki-NLP/opus-mt-ar-en"
+          tok = MarianTokenizer.from_pretrained(name)
+          mdl = MarianMTModel.from_pretrained(name)
+          src = ["نحن نقدم خدمة تفريغ صوتي عربي بجودة عالية وسعر مناسب."]
+          out = mdl.generate(**tok(src, return_tensors="pt", padding=True))
+          print("OPUS_MT_OUT:", tok.decode(out[0], skip_special_tokens=True))
+          PY
