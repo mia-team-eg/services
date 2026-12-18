@@ -1,0 +1,73 @@
+name: tool-probe4
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        tool: [screamingfrog, davinci, chatwoot]
+    continue-on-error: true
+    steps:
+      - name: Install and test
+        shell: bash
+        run: |
+          set +e
+          T="${{ matrix.tool }}"
+          ok() { echo "PROBE_RESULT $T OK :: $1"; }
+          no() { echo "PROBE_RESULT $T FAIL :: $1"; }
+          export DEBIAN_FRONTEND=noninteractive
+          df -h / | tail -1
+          case "$T" in
+            screamingfrog)
+              U="https://download.screamingfrog.co.uk/products/seo-spider/screamingfrogseospider_25.2_amd64.deb"
+              WANT="4f1c0763b346b2150b80cf252eb48ba7aad891348bdb41aee334ad62ebc36a32"
+              curl -sL --max-time 900 -o /tmp/sf.deb "$U" || { no "download failed"; exit 0; }
+              got=$(sha256sum /tmp/sf.deb | cut -d' ' -f1)
+              echo "sha256 got=$got want=$WANT size=$(stat -c%s /tmp/sf.deb)"
+              if [ "$got" != "$WANT" ]; then no "sha256 mismatch (got $got)"; exit 0; fi
+              sudo apt-get install -y -qq default-jre-headless >/dev/null 2>&1
+              if ! sudo dpkg -i /tmp/sf.deb >/tmp/sfi.log 2>&1; then sudo apt-get -f install -y -qq >/dev/null 2>&1; sudo dpkg -i /tmp/sf.deb >/tmp/sfi.log 2>&1 || { no "dpkg install failed :: $(tail -c 160 /tmp/sfi.log)"; exit 0; }; fi
+              mkdir -p /tmp/sfout
+              timeout 600 screamingfrogseospider --headless --crawl https://example.com --output-folder /tmp/sfout --save-crawl --overwrite --headless >/tmp/sfrun.log 2>&1
+              n=$(find /tmp/sfout -type f | wc -l)
+              if [ "$n" -gt 0 ]; then ok "sha256 OK, headless crawl produced $n files :: $(find /tmp/sfout -type f | head -2 | tr '\n' ' ')"; else no "crawl produced no files :: $(tail -c 200 /tmp/sfrun.log)"; fi
+              ;;
+            davinci)
+              U="https://sw.blackmagicdesign.com/DaVinciResolve/v21.2.2/DaVinci_Resolve_21.2.2_Linux.zip?Key-Pair-Id=APKAJTKA3ZJMJRQITVEA&Signature=nBzoU/uXAQU0lHYtqTva/90ytbfmhf6z7Bf2EYDJWs854FKKOD22sPkaLfj3N9NRWV3MGpzb4vhE4sKIdi09w8DpECAslvA++CF5OkvENUoOlaQU8h2J14E19784zt0a0HfD2+XejIWC7guLIGuuyQ4UhQlTiehYQeizz3B5+za/xyMSKUFiX3BHRnwrEgBfx9Deek0VNhctNd6aXQ6XewnScsPcakw0VV2oCbmHMKffTo4Vp1xH6hckLYcZ87c7eltP/jPcH2NxypxZGaoED3pEM8uQ5KtZVwZiNDRj9/aIjUB+HGHYlsBuxcIagbSRQkWE6pU93ESpmqIF1r05mg==&Expires=1797572488"
+              WANT="fa3bdde4164bffaa8831522fc08fd988d61ed3a451d576a277053c6d1a923c65"
+              curl -sL --max-time 1800 -o /tmp/dv.zip "$U" || { no "download failed"; exit 0; }
+              sz=$(stat -c%s /tmp/dv.zip); echo "size=$sz"
+              got=$(sha256sum /tmp/dv.zip | cut -d' ' -f1)
+              echo "sha256 got=$got want=$WANT"
+              if [ "$got" != "$WANT" ]; then no "sha256 mismatch or bad download (got $got, size $sz)"; exit 0; fi
+              mkdir -p /tmp/dv && unzip -q -o /tmp/dv.zip -d /tmp/dv || { no "unzip failed"; exit 0; }
+              runf=$(find /tmp/dv -name "*.run" | head -1)
+              [ -z "$runf" ] && { no "no .run installer inside"; exit 0; }
+              chmod +x "$runf"
+              out=$(timeout 120 "$runf" --help 2>&1 | head -5)
+              echo "installer help: $out"
+              if echo "$out" | grep -qiE "usage|install|option"; then ok "sha256 OK, installer runs :: $(echo $out | head -c 120)"; else no "installer did not respond to --help :: $(echo $out | head -c 120)"; fi
+              ;;
+            chatwoot)
+              docker --version >/dev/null 2>&1 || { no "docker missing"; exit 0; }
+              docker pull chatwoot/chatwoot:latest >/tmp/pull.log 2>&1 || { no "image pull failed :: $(tail -c 160 /tmp/pull.log)"; exit 0; }
+              dig=$(docker inspect --format='{{index .RepoDigests 0}}' chatwoot/chatwoot:latest)
+              echo "digest=$dig"
+              docker network create cw >/dev/null 2>&1
+              docker run -d --name cw-pg --network cw -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=chatwoot postgres:16 >/dev/null 2>&1 || { no "postgres failed"; exit 0; }
+              docker run -d --name cw-redis --network cw redis:7 >/dev/null 2>&1
+              sleep 30
+              KEY=$(openssl rand -hex 32)
+              docker run --rm --network cw -e RAILS_ENV=production -e NODE_ENV=production -e POSTGRES_HOST=cw-pg -e POSTGRES_USERNAME=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=chatwoot -e REDIS_URL=redis://cw-redis:6379 -e SECRET_KEY_BASE="$KEY" chatwoot/chatwoot:latest bundle exec rails db:chatwoot_prepare >/tmp/db.log 2>&1
+              docker run -d --name cw-app --network cw -p 3000:3000 -e RAILS_ENV=production -e NODE_ENV=production -e POSTGRES_HOST=cw-pg -e POSTGRES_USERNAME=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=chatwoot -e REDIS_URL=redis://cw-redis:6379 -e SECRET_KEY_BASE="$KEY" -e FRONTEND_URL=http://localhost:3000 chatwoot/chatwoot:latest bundle exec rails s -b 0.0.0.0 -p 3000 >/dev/null 2>&1 || { no "app container failed"; exit 0; }
+              c=000
+              for i in $(seq 1 30); do sleep 10; c=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 || true); [ "$c" = "200" ] && break; done
+              if [ "$c" = "200" ]; then ok "Chatwoot answering on :3000 (HTTP 200), $dig"; else no "no answer on :3000 (last HTTP $c) :: $(docker logs --tail 6 cw-app 2>&1 | tr '\n' ' ' | head -c 200)"; fi
+              ;;
+          esac
