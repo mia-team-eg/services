@@ -7,7 +7,7 @@ OUT = "_site"
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, KEY + ".txt"), "w").write(KEY)
 for f in os.listdir("."):
-    if f.startswith("google") and f.endswith(".html"):
+    if (f.startswith("google") and f.endswith(".html")) or f == "BingSiteAuth.xml":
         open(os.path.join(OUT, f), "w").write(open(f, encoding="utf-8").read())
 if os.path.isdir("media"):
     import shutil
