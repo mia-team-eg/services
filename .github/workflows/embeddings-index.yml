@@ -52,4 +52,12 @@ jobs:
           git config user.name "Mia Team"
           git add search-vec.json related.json
           git commit -m "BGE-M3 vectors (int8) + semantic neighbours for 3039 occupations" || echo "nothing to commit"
+          git pull --rebase origin main
           git push
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vectors
+          path: |
+            search-vec.json
+            related.json
+          retention-days: 7
