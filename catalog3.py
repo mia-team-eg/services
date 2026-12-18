@@ -181,6 +181,7 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
             definition = {"ar":"ESCO مش ناشر تعريف لهذه المهنة.","en":"ESCO publishes no definition for this occupation."}.get(lang, "ESCO publishes no definition for this occupation.")
         deflabel = {"ar":"تعريف المهنة من ESCO","en":"Occupation definition from ESCO","fr":"Définition de la profession selon ESCO","de":"Berufsdefinition nach ESCO","es":"Definición de la ocupación según ESCO","it":"Definizione della professione secondo ESCO","pt":"Definição da profissão segundo o ESCO"}.get(lang, "Occupation definition from ESCO")
         fromlab = {"ar":"يبدأ من","en":"From","fr":"À partir de","de":"Ab","es":"Desde","it":"Da","pt":"A partir de"}.get(lang, "From")
+        heroprice = ("%s %s" % (format(pmin, ","), "ج.م")) if lang == "ar" else ("%s EGP ($%s)" % (format(pmin, ","), format(umin, ",")))
         priv = {"ar":"الموقع بيستخدم تحليلات مجهولة لتحسين الخدمة. مفيش بيانات شخصية بتُجمع أو تُباع.",
                 "en":"This site uses anonymous analytics to improve the service. No personal data is collected or sold.",
                 "fr":"Ce site utilise des statistiques anonymes pour améliorer le service. Aucune donnée personnelle n'est collectée ni vendue.",
@@ -197,7 +198,7 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
 <script>(function(c,l,a,r,i,t,y){{c[a]=c[a]||function(){{(c[a].q=c[a].q||[]).push(arguments)}};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window,document,"clarity","script","zur7tcwaiz");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(ar_lab)} — {u['t']}</title>
-<meta name="description" content="{html.escape(ar_lab)}: {html.escape(definition[:150])} {fromlab} {cur}{eg}. {u['pay']}">
+<meta name="description" content="{html.escape(ar_lab)}: {html.escape(definition[:150])} {fromlab} {heroprice}. {u['pay']}">
 {alts}
 <script type="application/ld+json">{{"@context":"https://schema.org","@type":"Service","name":"{html.escape(ar_lab)}","alternateName":"{html.escape(en_lab)}","description":"{html.escape(definition[:200])}","provider":{{"@type":"Organization","name":"Mia Team","areaServed":["EG","SA","AE","KW","QA","US","EU"]}},"offers":{{"@type":"Offer","priceSpecification":{{"@type":"PriceSpecification","minPrice":"{eg}","priceCurrency":"{pm[1]}"}},"availability":"https://schema.org/InStock"}},"url":"{BASE}s/{lang}/{fn}"}}</script>
 <style>
@@ -225,7 +226,7 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <p style="margin:0">{html.escape(en_lab)}</p>
 <p style="margin:10px 0 2px;font-size:.8em;letter-spacing:.04em;text-transform:uppercase;color:#bfe9e1">{deflabel}</p>
 <p style="margin:0">{html.escape(definition)}</p>
-<div class="price">{fromlab} {cur}{eg}</div>
+<div class="price">{fromlab} {heroprice}</div>
 </div>
 {mkblock}
 {offer_block}
