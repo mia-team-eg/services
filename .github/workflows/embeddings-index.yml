@@ -1,0 +1,55 @@
+name: embeddings-index
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install
+        run: pip install --no-cache-dir "torch==2.4.1" --index-url https://download.pytorch.org/whl/cpu && pip install --no-cache-dir "transformers==4.44.2" "sentence-transformers==3.0.1" sentencepiece sacremoses
+      - name: Build vectors + neighbours
+        run: |
+          python - <<'PY'
+          import json, base64, numpy as np
+          from sentence_transformers import SentenceTransformer
+          d = json.load(open("data/esco-data.json", encoding="utf-8"))
+          ar, en = d["ar"], d["en"]
+          rows = sorted([(u, en[u][0]) for u in en], key=lambda x: x[1])
+          texts, meta = [], []
+          for i, (u, lab) in enumerate(rows, 1):
+              a = ar.get(u, ["", ""])
+              t = (a[0] or lab) + ". " + (a[1] or "")[:220] + " | " + lab
+              texts.append(t[:600])
+              meta.append(i)
+          print("texts", len(texts))
+          m = SentenceTransformer("BAAI/bge-m3")
+          v = m.encode(texts, batch_size=32, normalize_embeddings=True, show_progress_bar=False).astype(np.float32)
+          print("shape", v.shape)
+          assert v.shape == (len(texts), 1024)
+          q = np.round(v * 127.0).astype(np.int8)
+          scale = (np.abs(v).max(axis=1) / 127.0).astype(np.float32)
+          b64 = base64.b64encode(q.tobytes()).decode()
+          json.dump({"dim": 1024, "n": len(texts), "scale": [round(float(x), 6) for x in scale], "v": b64},
+                    open("search-vec.json", "w"), separators=(",", ":"))
+          vq = q.astype(np.float32) * scale[:, None]
+          vq /= np.linalg.norm(vq, axis=1, keepdims=True)
+          sims = vq @ vq.T
+          np.fill_diagonal(sims, -2)
+          top = np.argsort(-sims, axis=1)[:, :5]
+          rel = {str(i): [int(x) + 1 for x in top[i - 1]] for i in meta}
+          json.dump(rel, open("related.json", "w"), separators=(",", ":"))
+          print("REL_OK", len(rel), "sample", rel["1"])
+          PY
+      - name: Commit
+        run: |
+          git config user.email miacontent@murena.io
+          git config user.name "Mia Team"
+          git add search-vec.json related.json
+          git commit -m "BGE-M3 vectors (int8) + semantic neighbours for 3039 occupations" || echo "nothing to commit"
+          git push
