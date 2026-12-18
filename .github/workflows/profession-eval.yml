@@ -1,0 +1,79 @@
+name: profession-eval
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Write eval script
+        shell: bash
+        run: |
+          cat > /tmp/eval.py <<'PY'
+          import json, random, time, statistics, re, os
+          from sentence_transformers import SentenceTransformer, util
+
+          DATA = json.load(open("data/esco-data.json", encoding="utf-8"))
+          en = DATA["en"]
+          items = [(u, v[0], v[1]) for u, v in en.items() if v[1] and len(v[1]) > 60]
+          print("professions with an ESCO definition:", len(items))
+          random.seed(42)
+          sample = random.sample(items, 150)
+
+          DESK_LINE = "A formatted document: CV, deck, report or process file"
+          def before_offer(label):
+              return "Digital service for %s. %s" % (label, DESK_LINE)
+          def after_offer(label, definition):
+              first = re.split(r"(?<=[.!?])\s", definition.strip())[0][:200]
+              return "%s: %s" % (label, first)
+
+          t0 = time.time()
+          offers_b = [before_offer(l) for _, l, _ in sample]
+          offers_a = [after_offer(l, d) for _, l, d in sample]
+          defs = [d for _, _, d in sample]
+          build_s = time.time() - t0
+
+          m1 = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+          m2 = SentenceTransformer("BAAI/bge-m3")
+
+          def score(model, offers):
+              t = time.time()
+              eo = model.encode(offers, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
+              ed = model.encode(defs, batch_size=32, normalize_embeddings=True, show_progress_bar=False)
+              s = [float(util.cos_sim(eo[i], ed[i])[0][0]) for i in range(len(offers))]
+              return s, time.time() - t
+
+          sb1, tb1 = score(m1, offers_b)
+          sb2, tb2 = score(m2, offers_b)
+          sa1, ta1 = score(m1, offers_a)
+          sa2, ta2 = score(m2, offers_a)
+
+          def pct(v, thr):
+              return 100.0 * sum(1 for x in v if x >= thr) / len(v)
+
+          print("=== BLIND SAMPLE: 150 professions ===")
+          print("reviewer1 all-MiniLM  BEFORE mean %.3f  >=0.50 %.1f%%   AFTER mean %.3f  >=0.50 %.1f%%" % (
+              statistics.mean(sb1), pct(sb1,0.5), statistics.mean(sa1), pct(sa1,0.5)))
+          print("reviewer2 bge-m3      BEFORE mean %.3f  >=0.50 %.1f%%   AFTER mean %.3f  >=0.50 %.1f%%" % (
+              statistics.mean(sb2), pct(sb2,0.5), statistics.mean(sa2), pct(sa2,0.5)))
+          agree_b = 100.0*sum(1 for i in range(len(sb1)) if (sb1[i]>=0.5)==(sb2[i]>=0.5))/len(sb1)
+          agree_a = 100.0*sum(1 for i in range(len(sa1)) if (sa1[i]>=0.5)==(sa2[i]>=0.5))/len(sa1)
+          print("reviewer agreement BEFORE %.1f%%  AFTER %.1f%%" % (agree_b, agree_a))
+          print("TIMING sequential: build %.2fs, reviewer1 %.2fs, reviewer2 %.2fs for 150" % (build_s, tb1, tb2))
+          per_hour_seq = 3600.0 / ((build_s + tb1 + tb2) / 150.0)
+          print("THROUGHPUT single runner: %.0f professions/hour" % per_hour_seq)
+          print("THROUGHPUT 20 parallel shards: %.0f professions/hour" % (per_hour_seq*20))
+          PY
+      - name: Install and evaluate
+        shell: bash
+        run: |
+          set +e
+          pip install -q "torch==2.4.1" --index-url https://download.pytorch.org/whl/cpu
+          pip install -q "transformers==4.44.2" "sentence-transformers==3.0.1" sentencepiece sacremoses
+          python3 /tmp/eval.py
