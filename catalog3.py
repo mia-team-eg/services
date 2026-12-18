@@ -12,6 +12,12 @@ for f in os.listdir("."):
 if os.path.isdir("media"):
     import shutil
     shutil.copytree("media", os.path.join(OUT, "media"), dirs_exist_ok=True)
+import shutil as _sh
+for _d in ("portfolio", "assets"):
+    if os.path.isdir(_d):
+        _sh.copytree(_d, os.path.join(OUT, _d), dirs_exist_ok=True)
+if os.path.exists("offer.html"):
+    _sh.copy("offer.html", os.path.join(OUT, "offer.html"))
 
 
 ZIP = "https://ec.europa.eu/esco/download/ESCO%20dataset%20-%20v1.2.1%20-%20classification%20-{LANG}%20-%20csv.zip"
@@ -60,8 +66,8 @@ REG_EN = ["doctor","nurse","midwife","pharmac","dentist","veterinar","lawyer","j
 MARKETS = [("EG","EGP","ج",900),("SA","SAR","ر.س",70),("AE","AED","د.إ",70),("KW","KWD","د.ك",5.8),("QA","QAR","ر.ق",70),("GLOBAL","USD","$",19),("EU","EUR","€",17)]
 PRIMARY = {"ar":"EG","en":"GLOBAL","fr":"EU","de":"EU","es":"EU","it":"EU","pt":"EU"}
 MKLAB = {
- "ar": dict(h="الأسعار في أسواق تانية (تحويل معلن من سعر مصر)", n={"EG":"مصر","SA":"السعودية","AE":"الإمارات","KW":"الكويت","QA":"قطر","GLOBAL":"عالمي (دولار)","EU":"أوروبا (يورو)"}),
- "en": dict(h="Prices in other markets (declared conversion from the EGP base)", n={"EG":"Egypt","SA":"Saudi Arabia","AE":"UAE","KW":"Kuwait","QA":"Qatar","GLOBAL":"Global (USD)","EU":"Europe (EUR)"}),
+ "ar": dict(h="الأسعار في أسواق تانية (تحويل معلن من سعر مصر)", mail="أو بالإيميل: ", n={"EG":"مصر","SA":"السعودية","AE":"الإمارات","KW":"الكويت","QA":"قطر","GLOBAL":"عالمي (دولار)","EU":"أوروبا (يورو)"}),
+ "en": dict(h="Prices in other markets (declared conversion from the EGP base)", mail="Or by email: ", n={"EG":"Egypt","SA":"Saudi Arabia","AE":"UAE","KW":"Kuwait","QA":"Qatar","GLOBAL":"Global (USD)","EU":"Europe (EUR)"}),
 }
 MKLAB["fr"]=MKLAB["de"]=MKLAB["es"]=MKLAB["it"]=MKLAB["pt"]=MKLAB["en"]
 
@@ -142,6 +148,7 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <p class="meta">{u['pay']}</p>
 <div class="reg"><b>!</b> {u['reg']}</div>
 <h2>{u['inq'] if reg else u['order']}</h2>
+<p class="meta">{ml['mail']}<a href="mailto:studiobela.eg.work@gmail.com">studiobela.eg.work@gmail.com</a></p>
 <p><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSffzbNO-K4gz1Rp5qr3lfO8ngZ6KaFRUjCNxDxuvHf8bZ0ABw/viewform" target="_blank" rel="noopener">{u['ib'] if reg else u['ob']}</a>
 <a class="btn btn2" href="https://wa.me/201016268490" target="_blank" rel="noopener">{u['wa']}</a></p>
 <p class="meta">{u['src']} {html.escape(en_lab)}.</p>
