@@ -1,4 +1,5 @@
 import csv, io, os, re, zipfile, urllib.request, html, json
+from urllib.parse import quote
 
 LANGS = ["ar","en","fr","de","es","it","pt"]  # only languages with an official ESCO v1.2.1 package
 BASE = "https://mia-team-eg.github.io/services/"
@@ -18,6 +19,8 @@ for _d in ("portfolio", "assets"):
         _sh.copytree(_d, os.path.join(OUT, _d), dirs_exist_ok=True)
 if os.path.exists("offer.html"):
     _sh.copy("offer.html", os.path.join(OUT, "offer.html"))
+if os.path.exists("order.html"):
+    _sh.copy("order.html", os.path.join(OUT, "order.html"))
 
 
 ZIP = "https://ec.europa.eu/esco/download/ESCO%20dataset%20-%20v1.2.1%20-%20classification%20-{LANG}%20-%20csv.zip"
@@ -160,7 +163,7 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <div class="reg"><b>!</b> {u['reg']}</div>
 <h2>{u['inq'] if reg else u['order']}</h2>
 <p class="meta">{ml['mail']}<a href="mailto:studiobela.eg.work@gmail.com">studiobela.eg.work@gmail.com</a></p>
-<p><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSffzbNO-K4gz1Rp5qr3lfO8ngZ6KaFRUjCNxDxuvHf8bZ0ABw/viewform" target="_blank" rel="noopener">{u['ib'] if reg else u['ob']}</a>
+<p><a class="btn" href="../../order.html?job={quote(ar_lab)}&lang={lang}" rel="noopener">{u['ib'] if reg else u['ob']}</a>
 <a class="btn btn2" href="https://wa.me/201016268490" target="_blank" rel="noopener">{u['wa']}</a></p>
 <p class="meta">{u['src']} {html.escape(en_lab)}.</p>
 </main>

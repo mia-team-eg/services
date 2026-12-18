@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اطلب خدمة — فريق ميا | Order a service — Mia Team</title>
+<meta name="description" content="نموذج طلب خدمة على موقع فريق ميا: اختر الخدمة والكمية وابعت الطلب على واتساب أو بالإيميل.">
+<script>(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,"clarity","script","zur7tcwaiz");</script>
+<style>
+:root{--teal:#0f766e;--ink:#0b1220;--muted:#64748b;--line:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f7f8fa;color:#111}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px}
+header{background:var(--ink);color:#fff;padding:14px 0}
+header a{color:#9fe3d6;text-decoration:none;font-size:14px}
+h1{font-size:22px;margin:18px 0 4px}
+.sub{color:var(--muted);margin:0 0 16px;font-size:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px;margin:14px 0}
+label{display:block;font-weight:700;margin:12px 0 6px;font-size:14px}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:90px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.btn{flex:1 1 220px;display:block;text-align:center;padding:13px;border-radius:999px;font-weight:800;text-decoration:none;border:0;cursor:pointer;font:inherit}
+.b1{background:#25d366;color:#06301b}
+.b2{background:var(--teal);color:#fff}
+.note{color:var(--muted);font-size:13px;line-height:1.8;margin-top:12px}
+footer{color:var(--muted);font-size:12px;padding:22px 0;line-height:1.7}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html">← كتالوج الخدمات / Service catalogue</a></div></header>
+<main class="wrap">
+<h1>اطلب خدمة</h1>
+<p class="sub">Order a service — املأ التفاصيل وابعت الطلب على واتساب أو بالإيميل. مفيش دفع مقدم.</p>
+<div class="card">
+  <label for="job">الخدمة المطلوبة / Service</label>
+  <input id="job" placeholder="مثال: تفريغ صوت / transcription">
+  <label for="qty">الكمية / Quantity</label>
+  <input id="qty" placeholder="دقائق، كلمات، عدد صفحات…">
+  <label for="lang">اللغة / Language</label>
+  <select id="lang">
+    <option>عربي / Arabic</option>
+    <option>إنجليزي / English</option>
+    <option>عربي ⇄ إنجليزي</option>
+    <option>أخرى / Other</option>
+  </select>
+  <label for="when">محتاجه امتى؟ / When do you need it?</label>
+  <input id="when" placeholder="مثال: خلال ٣ أيام / within 3 days">
+  <label for="notes">تفاصيل إضافية / Details</label>
+  <textarea id="notes" placeholder="نوع الملف، اللهجة، أي متطلبات…"></textarea>
+  <div class="row">
+    <a class="btn b1" id="wa" href="#" target="_blank" rel="noopener">ابعت على واتساب / Send on WhatsApp</a>
+    <a class="btn b2" id="mail" href="#">ابعت بالإيميل / Send by email</a>
+  </div>
+  <p class="note">
+    إحنا مش بنخزّن أي بيانات على الموقع. الرسالة بتتبعت من عندك على واتساب أو الإيميل على طول.<br>
+    We store nothing on this site. Your message goes straight from you to WhatsApp or email.<br>
+    مخرج رقمي فقط، بيتسلّم أونلاين. الدفع عند التسليم — مفيش دفع مقدم.
+  </p>
+</div>
+<footer>
+  الموقع بيستخدم تحليلات مجهولة لتحسين الخدمة. مفيش بيانات شخصية بتُجمع أو تُباع.<br>
+  This site uses anonymous analytics to improve the service. No personal data is collected or sold.
+</footer>
+</main>
+<script>
+var WA_NUMBER="201016268490", MAIL="studiobela.eg.work@gmail.com";
+function params(){var p=new URLSearchParams(location.search);return p;}
+function job(){return document.getElementById('job').value||'';}
+function body(){
+  return [
+   'طلب خدمة — فريق ميا',
+   'الخدمة: '+job(),
+   'الكمية: '+document.getElementById('qty').value,
+   'اللغة: '+document.getElementById('lang').value,
+   'محتاجه امتى: '+document.getElementById('when').value,
+   'تفاصيل: '+document.getElementById('notes').value
+  ].join('\n');
+}
+function refresh(){
+  document.getElementById('wa').href='https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(body());
+  document.getElementById('mail').href='mailto:'+MAIL+'?subject='+encodeURIComponent('طلب خدمة — '+(job()||'فريق ميا'))+'&body='+encodeURIComponent(body());
+}
+['job','qty','lang','when','notes'].forEach(function(id){
+  document.getElementById(id).addEventListener('input',refresh);
+  document.getElementById(id).addEventListener('change',refresh);
+});
+var p=params();
+if(p.get('job')){document.getElementById('job').value=p.get('job');}
+if(p.get('qty')){document.getElementById('qty').value=p.get('qty');}
+refresh();
+</script>
+</body>
+</html>
