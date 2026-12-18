@@ -92,7 +92,7 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
         pm = [m for m in MARKETS if m[0] == PRIMARY[lang]][0]
         eg, cur = pm[3], pm[2]
         ml = MKLAB[lang]
-        mktable = "".join('<tr><td>%s</td><td>%s %s</td></tr>' % (ml["n"][m[0]], m[3], m[2]) for m in MARKETS)
+        mktable = "".join('<tr><td>%s</td><td>%s %s</td></tr>' % (ml["n"][m[0]], m[3], (m[2] if lang == "ar" else m[1])) for m in MARKETS)
         mkblock = '<h2>%s</h2><table class="mk">%s</table>' % (ml["h"], mktable)
         d = DATA.get(lang, {}).get(uri) or {}
         definition = (d.get("definition") or "").strip()
