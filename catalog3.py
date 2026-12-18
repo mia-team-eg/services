@@ -114,7 +114,7 @@ DESKS = {
    buyer={"ar":"مشاريع صغيرة وفريلانسرز","en":"Small businesses and freelancers","fr":"Petites entreprises et indépendants","de":"Kleine Firmen und Freelancer","es":"Pequeñas empresas y autónomos","it":"Piccole imprese e freelance","pt":"Pequenos negócios e freelancers"},
    egp=(200,1500)),
 }
-DESK_RULES = [("translat","translation"),("interpret","translation"),("linguist","translation"),("subtitl","transcription"),("caption","transcription"),("transcri","transcription"),
+DESK_RULES = [("translat","translation"),("interpret","translation"),("linguist","translation"),("localis","translation"),("localiz","translation"),("subtitl","transcription"),("caption","transcription"),("transcri","transcription"),
  ("video","video"),("film","video"),("editor","video"),("broadcast","video"),("audio","audio"),("sound","audio"),("music","audio"),
  ("graphic","design"),("design","design"),("illustrat","design"),("artist","design"),("fashion","design"),("interior","design"),("photograph","design"),
  ("seo","seo"),("market","seo"),("content","seo"),("copywrit","seo"),("public relation","seo"),("advertis","seo"),("social","seo"),
