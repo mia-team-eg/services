@@ -1,0 +1,34 @@
+name: tool-probe7
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sf:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    continue-on-error: true
+    steps:
+      - name: SF with xvfb
+        shell: bash
+        run: |
+          set +e
+          ok() { echo "PROBE_RESULT screamingfrog OK :: $1"; }
+          no() { echo "PROBE_RESULT screamingfrog FAIL :: $1"; }
+          curl -sL --max-time 900 -o /tmp/sf.deb "https://download.screamingfrog.co.uk/products/seo-spider/screamingfrogseospider_25.2_amd64.deb"
+          got=$(sha256sum /tmp/sf.deb | cut -d' ' -f1)
+          [ "$got" != "4f1c0763b346b2150b80cf252eb48ba7aad891348bdb41aee334ad62ebc36a32" ] && { no "sha256 mismatch"; exit 0; }
+          sudo apt-get install -y -qq default-jre-headless xvfb >/dev/null 2>&1
+          sudo dpkg -i /tmp/sf.deb >/tmp/sfi.log 2>&1 || { sudo apt-get -f install -y -qq >/dev/null 2>&1; sudo dpkg -i /tmp/sf.deb >/tmp/sfi.log 2>&1; }
+          mkdir -p /tmp/sfout
+          echo "=== try 1: xvfb + headless"
+          timeout 600 xvfb-run -a screamingfrogseospider --headless --crawl https://example.com --save-crawl --output-folder /tmp/sfout >/tmp/sf1.log 2>&1
+          echo "exit=$?"; tail -15 /tmp/sf1.log; find /tmp/sfout -type f | head -5
+          n=$(find /tmp/sfout -type f | wc -l)
+          if [ "$n" -eq 0 ]; then
+            echo "=== try 2: xvfb + gui cli"
+            timeout 600 xvfb-run -a screamingfrogseospider --crawl https://example.com --save-crawl --output-folder /tmp/sfout --headless >/tmp/sf2.log 2>&1
+            echo "exit=$?"; tail -15 /tmp/sf2.log; find /tmp/sfout -type f | head -5
+            n=$(find /tmp/sfout -type f | wc -l)
+          fi
+          if [ "$n" -gt 0 ]; then ok "headless crawl produced $n files"; else no "no output after xvfb attempts"; fi
