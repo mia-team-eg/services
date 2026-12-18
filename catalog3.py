@@ -107,6 +107,13 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
             definition = {"ar":"ESCO مش ناشر تعريف لهذه المهنة.","en":"ESCO publishes no definition for this occupation."}.get(lang, "ESCO publishes no definition for this occupation.")
         deflabel = {"ar":"تعريف المهنة من ESCO","en":"Occupation definition from ESCO","fr":"Définition de la profession selon ESCO","de":"Berufsdefinition nach ESCO","es":"Definición de la ocupación según ESCO","it":"Definizione della professione secondo ESCO","pt":"Definição da profissão segundo o ESCO"}.get(lang, "Occupation definition from ESCO")
         fromlab = {"ar":"يبدأ من","en":"From","fr":"À partir de","de":"Ab","es":"Desde","it":"Da","pt":"A partir de"}.get(lang, "From")
+        priv = {"ar":"الموقع بيستخدم تحليلات مجهولة لتحسين الخدمة. مفيش بيانات شخصية بتُجمع أو تُباع.",
+                "en":"This site uses anonymous analytics to improve the service. No personal data is collected or sold.",
+                "fr":"Ce site utilise des statistiques anonymes pour améliorer le service. Aucune donnée personnelle n'est collectée ni vendue.",
+                "de":"Diese Website verwendet anonyme Analysen zur Verbesserung des Angebots. Es werden keine personenbezogenen Daten erhoben oder verkauft.",
+                "es":"Este sitio usa analíticas anónimas para mejorar el servicio. No se recopilan ni se venden datos personales.",
+                "it":"Questo sito usa analisi anonime per migliorare il servizio. Nessun dato personale viene raccolto o venduto.",
+                "pt":"Este site usa análises anónimas para melhorar o serviço. Nenhum dado pessoal é recolhido ou vendido."}.get(lang, "This site uses anonymous analytics to improve the service. No personal data is collected or sold.")
         alts = "".join('<link rel="alternate" hreflang="%s" href="%s">' % (l, BASE + "s/%s/%s" % (l, fn)) for l in LANGS)
         alts += '<link rel="alternate" hreflang="x-default" href="%s">' % (BASE + "s/en/" + fn)
         page = f"""<!DOCTYPE html>
@@ -157,7 +164,7 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <a class="btn btn2" href="https://wa.me/201016268490" target="_blank" rel="noopener">{u['wa']}</a></p>
 <p class="meta">{u['src']} {html.escape(en_lab)}.</p>
 </main>
-<footer class="wrap">Mia Team — فريق ميا</footer>
+<footer class="wrap">Mia Team — فريق ميا<br><span style="font-size:12px;line-height:1.5">{priv}</span></footer>
 </body>
 </html>
 """
