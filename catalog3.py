@@ -273,3 +273,115 @@ open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(
     '<h1>Mia Team — كتالوج الخدمات (%d مهنة × %d لغة)</h1><ul>%s</ul></body></html>' % (
         len(rows), len(LANGS), "".join('<li><a href="s/%s/index.html">%s</a></li>' % (l, l) for l in LANGS)))
 print("occupations", len(rows), "pages", len(rows) * len(LANGS))
+
+# ---------- Arabic city pages + search layer ----------
+import json as _json
+_prof = []
+for _i, (_uri, _en, _isco) in enumerate(rows, 1):
+    _ar = label(_uri, "ar", _en)
+    _d = desk_for(_isco, _en)
+    _band = DESKS[_d]["egp"]
+    _snip = (DATA.get("ar", {}).get(_uri) or {}).get("definition") or ""
+    _prof.append([_i, _ar, _en, _d, _band[0], _band[1], _snip[:130]])
+_json.dump(_prof, open(os.path.join(OUT, "search-index.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
+print("search index", len(_prof))
+
+_dn = {k: v["name"]["ar"] for k, v in DESKS.items()}
+_ord = os.path.join(OUT, "order.html")
+_css = """body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;margin:0;background:#faf9f7;color:#1b1b1b;line-height:1.7}
+.wrap{max-width:900px;margin:0 auto;padding:28px 20px 60px}
+h1{font-size:1.7rem;margin:.2em 0 .1em}h2{font-size:1.15rem;margin:1.6em 0 .5em}
+a{color:#0b5c8a;text-decoration:none}a:hover{text-decoration:underline}
+.lead{font-size:1.02rem;color:#333}
+ul.p{list-style:none;padding:0;margin:0}
+ul.p li{padding:8px 0;border-bottom:1px solid #e8e4de}
+.band{color:#5a5a5a;font-size:.92rem}
+.cta{display:inline-block;background:#0b5c8a;color:#fff;padding:11px 20px;border-radius:6px;margin-top:18px;font-weight:600}
+nav.top{background:#fff;border-bottom:1px solid #e8e4de;padding:10px 20px;font-size:.95rem}
+nav.top a{margin-left:14px}
+input[type=search]{width:100%;padding:13px 14px;font-size:1.05rem;border:1px solid #c9c3ba;border-radius:6px;font-family:inherit}
+.res{margin-top:16px}
+.res .it{padding:12px 0;border-bottom:1px solid #e8e4de}
+.tag{display:inline-block;background:#eef4f8;color:#0b5c8a;border-radius:4px;padding:1px 8px;font-size:.85rem;margin-inline-start:6px}
+footer{border-top:1px solid #e8e4de;margin-top:40px;padding-top:14px;font-size:.88rem;color:#5a5a5a}"""
+_nav = '<nav class="top"><a href="/services/">الفهرس</a><a href="/services/search.html">بحث</a><a href="/services/offer.html">الأسعار</a><a href="/services/order.html">اطلب</a></nav>'
+
+CITIES = [("cairo","القاهرة","EGP","جنيه مصري"),("riyadh","الرياض","SAR","ريال سعودي"),("jeddah","جدة","SAR","ريال سعودي"),
+ ("dubai","دبي","AED","درهم إماراتي"),("abu-dhabi","أبوظبي","AED","درهم إماراتي"),("doha","الدوحة","QAR","ريال قطري"),
+ ("kuwait","الكويت","KWD","دينار كويتي"),("amman","عمّان","JOD","دينار أردني"),("beirut","بيروت","USD","دولار أمريكي"),
+ ("casablanca","الدار البيضاء","MAD","درهم مغربي")]
+os.makedirs(os.path.join(OUT, "city"), exist_ok=True)
+_pick = []
+for _d in ("documents", "seo", "design", "admin", "translation", "research"):
+    _pick += [p for p in _prof if p[3] == _d][:3]
+for _slug, _name, _cur, _cname in CITIES:
+    _items = "".join(
+        '<li><a href="/services/s/ar/%s">%s</a><span class="tag">%s</span><div class="band">من %d إلى %d ج.م · التسليم عن بُعد</div></li>'
+        % ("esco-%04d.html" % p[0], p[1], _dn[p[3]], p[4], p[5]) for p in _pick)
+    _body = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+      '<meta name="viewport" content="width=device-width,initial-scale=1">'
+      '<title>خدمات فريق ميا في %s — تسليم عن بُعد</title>'
+      '<meta name="description" content="خدمات مكتبية وتحريرية وتصميم عن بُعد لعملاء %s: مستندات، سيو، تصميم، إدخال بيانات وترجمة بأسعار معلنة.">'
+      '<link rel="canonical" href="%scity/%s.html">'
+      '<script defer data-domain="mia-team-eg.github.io" src="https://plausible.io/js/script.js"></script>'
+      '<style>%s</style></head><body>%s<div class="wrap">'
+      '<h1>خدمات فريق ميا في %s</h1>'
+      '<p class="lead">فريق ميا يسلّم شغل مكتبي وتحريري وتصميم عن بُعد لعملاء %s. الأسعار معلنة قبل الطلب، والتسليم رقمي بالكامل، والدفع بتحويل بنكي أو إنستاباي أو ويسترن يونيون.</p>'
+      '<h2>أكثر الخدمات طلبًا</h2><ul class="p">%s</ul>'
+      '<h2>طريقة العمل</h2><p>ترسل الملف أو الوصف، نرد بتأكيد السعر والمدة، ونسلّم الملف النهائي. لا حاجة لزيارة مكتب ولا لعقد طويل.</p>'
+      '<a class="cta" href="/services/order.html?city=%s">اطلب خدمة</a>'
+      '<h2>تصفّح</h2><p><a href="/services/s/ar/">كل المهن بالعربية (3039 مهنة)</a> · <a href="/services/search.html">بحث</a> · <a href="/services/offer.html">الأسعار</a></p>'
+      '<footer>الأسعار بالجنيه المصري وتُحوّل إلى %s (%s) عند الطلب من %s. لا نجمع بيانات دفع على الموقع. '
+      '<a href="/services/privacy.html">الخصوصية</a></footer>'
+      '</div></body></html>') % (_name, _name, BASE, _slug, _css, _nav, _name, _name, _items, _slug, _cname, _cur, _name)
+    open(os.path.join(OUT, "city", _slug + ".html"), "w", encoding="utf-8").write(_body)
+print("city pages", len(CITIES))
+
+_search = ('<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">'
+  '<meta name="viewport" content="width=device-width,initial-scale=1"><title>بحث في 3039 مهنة — فريق ميا</title>'
+  '<meta name="description" content="ابحث عن مهنتك من 3039 مهنة ESCO واعرف الخدمة والسعر المقترح للتسليم عن بُعد.">'
+  '<style>%s</style></head><body>%s<div class="wrap"><h1>ابحث عن مهنتك</h1>'
+  '<p class="lead">3039 مهنة من تصنيف ESCO. اكتب بالعربية أو الإنجليزية.</p>'
+  '<input id="q" type="search" placeholder="مثال: مترجم، إدخال بيانات، graphic designer" autofocus>'
+  '<div class="res" id="res"></div>'
+  '<footer>النتائج من تصنيف ESCO الرسمي. <a href="/services/s/ar/">الفهرس الكامل</a> · <a href="/services/offer.html">الأسعار</a></footer>'
+  '</div><script>'
+  'var D=[],DM={"\u062a\u0631\u062c\u0645\u0647":"translation","\u062a\u0635\u0645\u064a\u0645":"design","\u0633\u064a\u0648":"seo","seo":"seo","\u0628\u062d\u062b":"research","\u0627\u062f\u0627\u0631\u0647":"admin","\u0627\u062f\u062e\u0627\u0644":"admin","\u0645\u0633\u062a\u0646\u062f\u0627\u062a":"documents","\u0635\u0648\u062a":"audio","\u0635\u0648\u062a\u064a\u0627\u062a":"audio","\u0641\u064a\u062f\u064a\u0648":"video","\u062a\u0641\u0631\u064a\u063a":"transcription","\u0627\u062e\u0631\u0627\u062c":"video","\u0645\u0648\u0646\u062a\u0627\u062c":"video","data":"admin","entry":"admin","translation":"translation","design":"design","video":"video","audio":"audio","research":"research","admin":"admin"};var SYM={"\u0645\u062f\u062e\u0644":"\u0627\u062f\u062e\u0627\u0644","\u0645\u062f\u062e\u0644\u0647":"\u0627\u062f\u062e\u0627\u0644","\u0645\u062d\u0627\u0633\u0628\u0647":"\u0645\u062d\u0627\u0633\u0628","\u0645\u062a\u0631\u062c\u0645\u0647":"\u0645\u062a\u0631\u062c\u0645","\u0633\u0643\u0631\u062a\u064a\u0631":"\u0633\u0643\u0631\u062a\u0627\u0631\u064a\u0647"};'
+  'fetch("/services/search-index.json").then(function(r){return r.json()}).then(function(d){D=d;go()});'
+  'function norm(s){return (s||"").toLowerCase().replace(/[\u064B-\u0652\u0640]/g,"").replace(/[\u0623\u0625\u0622]/g,"\u0627").replace(/\u0649/g,"\u064A").replace(/\u0629/g,"\u0647").replace(/\u0621/g,"")}'
+  'function run(t,needAll,arr){var src=arr||D;var out=[];for(var i=0;i<src.length;i++){var p=src[i];var L=norm(p[1]),E=norm(p[2]),S=norm(p[6]),K=norm(p[3]);var sc=0,hits=0;'
+  'for(var j=0;j<t.length;j++){var w=t[j];if(!w)continue;var h=0;'
+  'if(L===w)h+=100;else if(L.indexOf(w)===0)h+=55;else if(L.indexOf(w)>-1)h+=28;'
+  'if(E===w)h+=80;else if(E.indexOf(w)===0)h+=40;else if(E.indexOf(w)>-1)h+=16;'
+  'if(K===w)h+=45;'
+  'if(S.indexOf(w)>-1)h+=5;'
+  'if(h>0)hits++;sc+=h}'
+  'if(needAll&&hits!==t.length)continue;if(sc<8&&hits<t.length)continue;if(sc>0)out.push([sc,p])}'
+  'out.sort(function(a,b){return b[0]-a[0]||a[1][1].length-b[1][1].length});return out.slice(0,5)}'
+  'function go(){var raw=document.getElementById("q").value,q=norm(raw).trim();var box=document.getElementById("res");'
+  'if(!q){box.innerHTML="";return}var t0=q.split(/\\s+/).filter(Boolean);'
+  'var desk=t0.map(function(w){return DM[w]}).filter(Boolean)[0];'
+  'var tt=t0.filter(function(w){return !DM[w]}).map(function(w){return SYM[w]||w});'
+  'var base=desk?D.filter(function(p){return p[3]===desk}):D;'
+  'var out=[];if(tt.length){out=run(tt,true,base)}'
+  'if(!out.length&&tt.length){out=run(tt,false,base)}'
+  'if(!out.length&&!tt.length){out=run(t0,false,base)}'
+  'if(!out.length&&!tt.length&&desk){out=base.slice().sort(function(a,b){return a[1].length-b[1].length}).slice(0,5).map(function(p){return [1,p]})}'
+  'if(!out.length&&desk){out=run(tt,false,D)}'
+  'var h="";for(var k=0;k<out.length;k++){var p=out[k][1];'
+  'h+="<div class=\\"it\\"><a href=\\"/services/s/ar/esco-"+String(p[0]).padStart(4,"0")+".html\\">"+p[1]+"</a>"'
+  '+"<span class=\\"tag\\">"+p[3]+"</span><div class=\\"band\\">من "+p[4]+" إلى "+p[5]+" ج.م · <a href=\\"/services/order.html?desk="+p[3]+"\\">اطلب</a></div></div>"}'
+  'box.innerHTML=h||"<p class=\\"band\\">لا نتائج. جرّب كلمة أعم: مترجم، تصميم، بيانات، محتوى، صوت، فيديو.</p>"}'
+  'document.getElementById("q").addEventListener("input",go);'
+  '</script></body></html>') % (_css, _nav)
+open(os.path.join(OUT, "search.html"), "w", encoding="utf-8").write(_search)
+
+_ip = os.path.join(OUT, "index.html")
+if os.path.exists(_ip):
+    _h = open(_ip, encoding="utf-8").read()
+    _block = ('<h2>تصفّح بالعربية</h2><p><a href="/services/s/ar/">3039 مهنة بالعربية</a> · '
+      '<a href="/services/search.html">بحث</a> · <a href="/services/offer.html">الأسعار</a></p>'
+      '<h2>خدمات حسب المدينة</h2><p>' + " · ".join('<a href="/services/city/%s.html">%s</a>' % (s, n) for s, n, c, cn in CITIES) + '</p>')
+    _h = _h.replace("</body>", _block + "</body>", 1) if "</body>" in _h else _h + _block
+    open(_ip, "w", encoding="utf-8").write(_h)
+print("search page + city links ok")
