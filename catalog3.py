@@ -104,7 +104,9 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
         definition = (d.get("definition") or "").strip()
         if len(definition) > 320: definition = definition[:317].rsplit(" ", 1)[0] + "…"
         if not definition:
-            definition = {"ar":"ملف مكتوب مرتّب في التخصص، جاهز للاستخدام.","en":"A written, well-structured file for this occupation, ready to use."}.get(lang, "A written, well-structured digital file for this occupation, ready to use.")
+            definition = {"ar":"ESCO مش ناشر تعريف لهذه المهنة.","en":"ESCO publishes no definition for this occupation."}.get(lang, "ESCO publishes no definition for this occupation.")
+        deflabel = {"ar":"تعريف المهنة من ESCO","en":"Occupation definition from ESCO","fr":"Définition de la profession selon ESCO","de":"Berufsdefinition nach ESCO","es":"Definición de la ocupación según ESCO","it":"Definizione della professione secondo ESCO","pt":"Definição da profissão segundo o ESCO"}.get(lang, "Occupation definition from ESCO")
+        fromlab = {"ar":"يبدأ من","en":"From","fr":"À partir de","de":"Ab","es":"Desde","it":"Da","pt":"A partir de"}.get(lang, "From")
         alts = "".join('<link rel="alternate" hreflang="%s" href="%s">' % (l, BASE + "s/%s/%s" % (l, fn)) for l in LANGS)
         alts += '<link rel="alternate" hreflang="x-default" href="%s">' % (BASE + "s/en/" + fn)
         page = f"""<!DOCTYPE html>
@@ -114,9 +116,9 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
 <script>(function(c,l,a,r,i,t,y){{c[a]=c[a]||function(){{(c[a].q=c[a].q||[]).push(arguments)}};t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i+"?ref=bwt";y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);}})(window,document,"clarity","script","zur7tcwaiz");</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{html.escape(ar_lab)} — {u['t']}</title>
-<meta name="description" content="{html.escape(ar_lab)}: {html.escape(definition[:150])} {cur}{eg}. {u['pay']}">
+<meta name="description" content="{html.escape(ar_lab)}: {html.escape(definition[:150])} {fromlab} {cur}{eg}. {u['pay']}">
 {alts}
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Service","name":"{html.escape(ar_lab)}","alternateName":"{html.escape(en_lab)}","description":"{html.escape(definition[:200])}","provider":{{"@type":"Organization","name":"Mia Team","areaServed":["EG","SA","AE","KW","QA","US","EU"]}},"offers":{{"@type":"Offer","price":"{eg}","priceCurrency":"{pm[1]}","availability":"https://schema.org/InStock"}},"url":"{BASE}s/{lang}/{fn}"}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Service","name":"{html.escape(ar_lab)}","alternateName":"{html.escape(en_lab)}","description":"{html.escape(definition[:200])}","provider":{{"@type":"Organization","name":"Mia Team","areaServed":["EG","SA","AE","KW","QA","US","EU"]}},"offers":{{"@type":"Offer","priceSpecification":{{"@type":"PriceSpecification","minPrice":"{eg}","priceCurrency":"{pm[1]}"}},"availability":"https://schema.org/InStock"}},"url":"{BASE}s/{lang}/{fn}"}}</script>
 <style>
 body{{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;margin:0;background:#f7f8fa;color:#111}}
 .wrap{{max-width:820px;margin:0 auto;padding:0 16px}}
@@ -140,8 +142,9 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <div class="hero">
 <h1>{html.escape(ar_lab)}</h1>
 <p style="margin:0">{html.escape(en_lab)}</p>
-<p style="margin:8px 0 0">{html.escape(definition)}</p>
-<div class="price">{cur}{eg} · {'2-4 days' if lang!='ar' else '٢–٤ أيام'}</div>
+<p style="margin:10px 0 2px;font-size:.8em;letter-spacing:.04em;text-transform:uppercase;color:#bfe9e1">{deflabel}</p>
+<p style="margin:0">{html.escape(definition)}</p>
+<div class="price">{fromlab} {cur}{eg}</div>
 </div>
 {mkblock}
 <h2>{u['get']}</h2>
