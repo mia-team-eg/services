@@ -54,4 +54,15 @@ open(os.path.join(OUT,"index.html"),"w",encoding="utf-8").write(
  "</ul></body></html>")
 open(os.path.join(OUT,".nojekyll"),"w").write("")
 print("pages",len(index))
-# trigger build 2
+
+KEY="8f3c9a1d7b2e4f6a9c0d1e2f3a4b5c6d"
+BASE="https://mia-team-eg.github.io/services/"
+open(os.path.join(OUT,KEY+".txt"),"w").write(KEY)
+urls=[BASE+f for f,_,_,_ in index]
+open(os.path.join(OUT,"sitemap.xml"),"w",encoding="utf-8").write(
+ '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+ "".join("<url><loc>%s</loc><changefreq>weekly</changefreq><priority>0.6</priority></url>\n"%u for u in urls) +
+ "</urlset>\n")
+open(os.path.join(OUT,"robots.txt"),"w",encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: "+BASE+"sitemap.xml\n")
+print("sitemap urls",len(urls))
+
