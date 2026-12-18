@@ -46,6 +46,7 @@ footer{color:var(--muted);font-size:12px;padding:22px 0;line-height:1.7}
   </select>
   <label for="when">محتاجه امتى؟ / When do you need it?</label>
   <input id="when" placeholder="مثال: خلال ٣ أيام / within 3 days">
+  <p class="note" id="offerline" style="display:none"></p>
   <label for="notes">تفاصيل إضافية / Details</label>
   <textarea id="notes" placeholder="نوع الملف، اللهجة، أي متطلبات…"></textarea>
   <div class="row">
@@ -88,6 +89,14 @@ function refresh(){
 var p=params();
 if(p.get('job')){document.getElementById('job').value=p.get('job');}
 if(p.get('qty')){document.getElementById('qty').value=p.get('qty');}
+if(p.get('desk')||p.get('price')){
+  var ol=document.getElementById('offerline');
+  var parts=[];
+  if(p.get('desk')) parts.push('المكتب المسؤول / Delivery desk: '+p.get('desk'));
+  if(p.get('price')) parts.push('يبدأ من / from: '+p.get('price')+' EGP');
+  ol.textContent=parts.join(' · ');
+  ol.style.display='block';
+}
 refresh();
 </script>
 </body>

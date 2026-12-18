@@ -74,6 +74,58 @@ MKLAB = {
 }
 MKLAB["fr"]=MKLAB["de"]=MKLAB["es"]=MKLAB["it"]=MKLAB["pt"]=MKLAB["en"]
 
+
+DESKS = {
+ "design": dict(name={"ar":"التصميم","en":"Design","fr":"Design","de":"Design","es":"Diseño","it":"Design","pt":"Design"},
+   deliver={"ar":"ملف تصميم رقمي جاهز للطبع والنشر: هوية، منشور، أو إنفوجرافيك","en":"A print- and web-ready design file: identity, post or infographic","fr":"Un fichier de design prêt à imprimer et à publier","de":"Eine druck- und webfertige Design-Datei","es":"Un archivo de diseño listo para imprimir y publicar","it":"Un file di design pronto per stampa e web","pt":"Um ficheiro de design pronto para impressão e web"},
+   buyer={"ar":"وكالات ومتاجر أونلاين","en":"Agencies and online stores","fr":"Agences et boutiques en ligne","de":"Agenturen und Onlineshops","es":"Agencias y tiendas online","it":"Agenzie e negozi online","pt":"Agências e lojas online"},
+   egp=(400,3000)),
+ "video": dict(name={"ar":"الفيديو","en":"Video","fr":"Vidéo","de":"Video","es":"Vídeo","it":"Video","pt":"Vídeo"},
+   deliver={"ar":"ملف فيديو رقمي: مونتاج وقص وكابشن وتصدير بالمقاسات المطلوبة","en":"A finished video file: edit, cuts, captions, exported to the sizes you need","fr":"Un fichier vidéo fini : montage, coupes, sous-titres, exporté aux formats demandés","de":"Eine fertige Videodatei: Schnitt, Untertitel, in den gewünschten Formaten","es":"Un archivo de vídeo terminado: montaje, cortes, subtítulos, exportado","it":"Un file video finito: montaggio, tagli, sottotitoli, esportato","pt":"Um ficheiro de vídeo finalizado: montagem, cortes, legendas, exportado"},
+   buyer={"ar":"صنّاع محتوى وعلامات تجارية","en":"Creators and brands","fr":"Créateurs et marques","de":"Creator und Marken","es":"Creadores y marcas","it":"Creator e marchi","pt":"Criadores e marcas"},
+   egp=(600,5000)),
+ "audio": dict(name={"ar":"الصوت","en":"Audio","fr":"Audio","de":"Audio","es":"Audio","it":"Audio","pt":"Áudio"},
+   deliver={"ar":"ملف صوتي رقمي: تنظيف وموازنة وتصدير MP3/WAV","en":"A clean audio file: noise removal, levelling, exported as MP3/WAV","fr":"Un fichier audio propre : nettoyage, nivellement, export MP3/WAV","de":"Eine saubere Audiodatei: Rauschentfernung, Pegel, Export als MP3/WAV","es":"Un archivo de audio limpio: limpieza, nivelación, exportación MP3/WAV","it":"Un file audio pulito: pulizia, livellamento, export MP3/WAV","pt":"Um ficheiro de áudio limpo: limpeza, nivelação, exportação MP3/WAV"},
+   buyer={"ar":"بودكاست ودورات تدريبية","en":"Podcasts and course makers","fr":"Podcasts et créateurs de cours","de":"Podcasts und Kursanbieter","es":"Podcasts y creadores de cursos","it":"Podcast e creatori di corsi","pt":"Podcasts e criadores de cursos"},
+   egp=(300,2000)),
+ "transcription": dict(name={"ar":"التفريغ","en":"Transcription","fr":"Transcription","de":"Transkription","es":"Transcripción","it":"Trascrizione","pt":"Transcrição"},
+   deliver={"ar":"تفريغ مكتوب مراجَع + ملف SRT بفواصل زمنية","en":"A reviewed written transcript plus an SRT file with timecodes","fr":"Une transcription relue plus un fichier SRT avec timecodes","de":"Ein geprüftes Transkript plus SRT-Datei mit Timecodes","es":"Una transcripción revisada más un archivo SRT con códigos de tiempo","it":"Una trascrizione rivista più un file SRT con timecode","pt":"Uma transcrição revista mais um ficheiro SRT com timecodes"},
+   buyer={"ar":"محامون وباحثون ومنصات تدريب نماذج الذكاء الاصطناعي","en":"Lawyers, researchers and AI training platforms","fr":"Juristes, chercheurs et plateformes d'IA","de":"Juristen, Forscher und KI-Plattformen","es":"Abogados, investigadores y plataformas de IA","it":"Legali, ricercatori e piattaforme IA","pt":"Juristas, investigadores e plataformas de IA"},
+   egp=(50,1500)),
+ "translation": dict(name={"ar":"الترجمة","en":"Translation","fr":"Traduction","de":"Übersetzung","es":"Traducción","it":"Traduzione","pt":"Tradução"},
+   deliver={"ar":"ترجمة بشرية مراجَعة + ملف ثنائي اللغة","en":"A human-reviewed translation plus a bilingual file","fr":"Une traduction révisée par un humain plus un fichier bilingue","de":"Eine menschlich geprüfte Übersetzung plus zweisprachige Datei","es":"Una traducción revisada por una persona más un archivo bilingüe","it":"Una traduzione rivista da una persona più un file bilingue","pt":"Uma tradução revista por uma pessoa mais um ficheiro bilingue"},
+   buyer={"ar":"شركات تصدير ومنظمات دولية","en":"Exporters and international organisations","fr":"Exportateurs et organisations internationales","de":"Exporteure und internationale Organisationen","es":"Exportadores y organizaciones internacionales","it":"Esportatori e organizzazioni internazionali","pt":"Exportadores e organizações internacionais"},
+   egp=(120,4000)),
+ "documents": dict(name={"ar":"المستندات","en":"Documents","fr":"Documents","de":"Dokumente","es":"Documentos","it":"Documenti","pt":"Documentos"},
+   deliver={"ar":"مستند رقمي منسّق: سيرة، عرض، تقرير أو ملف إجراءات","en":"A formatted document: CV, deck, report or process file","fr":"Un document mis en forme : CV, présentation, rapport","de":"Ein formatiertes Dokument: Lebenslauf, Präsentation, Bericht","es":"Un documento formateado: CV, presentación, informe","it":"Un documento formattato: CV, presentazione, relazione","pt":"Um documento formatado: CV, apresentação, relatório"},
+   buyer={"ar":"باحثو عمل ومهاجرون وشركات صغيرة","en":"Job seekers, migrants and small firms","fr":"Demandeurs d'emploi, migrants et petites entreprises","de":"Jobsuchende, Migranten und kleine Firmen","es":"Buscadores de empleo, migrantes y pequeñas empresas","it":"Cercatori di lavoro, migranti e piccole imprese","pt":"Candidatos, migrantes e pequenas empresas"},
+   egp=(250,2500)),
+ "seo": dict(name={"ar":"السيو والمحتوى","en":"SEO and content","fr":"SEO et contenu","de":"SEO und Content","es":"SEO y contenido","it":"SEO e contenuti","pt":"SEO e conteúdo"},
+   deliver={"ar":"وصف ومحتوى محسّن للبحث + قائمة كلمات مفتاحية","en":"Search-optimised copy plus a keyword list","fr":"Textes optimisés pour la recherche plus une liste de mots-clés","de":"Suchoptimierte Texte plus Keyword-Liste","es":"Textos optimizados para búsqueda más lista de palabras clave","it":"Testi ottimizzati per la ricerca più elenco keyword","pt":"Textos otimizados para pesquisa mais lista de palavras-chave"},
+   buyer={"ar":"متاجر أونلاين وشركات خدمات","en":"Online stores and service firms","fr":"Boutiques en ligne et sociétés de services","de":"Onlineshops und Dienstleister","es":"Tiendas online y empresas de servicios","it":"Negozi online e aziende di servizi","pt":"Lojas online e empresas de serviços"},
+   egp=(300,3000)),
+ "research": dict(name={"ar":"البحث","en":"Research","fr":"Recherche","de":"Recherche","es":"Investigación","it":"Ricerca","pt":"Investigação"},
+   deliver={"ar":"ملف بحثي مرتّب بمصادر موثّقة","en":"A structured research file with cited sources","fr":"Un dossier de recherche structuré avec sources","de":"Eine strukturierte Recherchedatei mit Quellen","es":"Un dossier de investigación con fuentes","it":"Un dossier di ricerca con fonti","pt":"Um dossiê de investigação com fontes"},
+   buyer={"ar":"طلبة وشركات بتجهّز قرارات","en":"Students and firms preparing decisions","fr":"Étudiants et entreprises","de":"Studierende und Unternehmen","es":"Estudiantes y empresas","it":"Studenti e aziende","pt":"Estudantes e empresas"},
+   egp=(500,4000)),
+ "admin": dict(name={"ar":"الأعمال الإدارية","en":"Admin","fr":"Administratif","de":"Verwaltung","es":"Administración","it":"Amministrazione","pt":"Administrativo"},
+   deliver={"ar":"ملف إداري منظّم: جدول متابعة أو تنظيف بيانات","en":"An organised admin file: tracker or cleaned data","fr":"Un fichier administratif organisé : suivi ou données nettoyées","de":"Eine organisierte Verwaltungsdatei: Tracker oder bereinigte Daten","es":"Un archivo administrativo organizado: seguimiento o datos limpios","it":"Un file amministrativo organizzato: monitoraggio o dati puliti","pt":"Um ficheiro administrativo organizado: acompanhamento ou dados limpos"},
+   buyer={"ar":"مشاريع صغيرة وفريلانسرز","en":"Small businesses and freelancers","fr":"Petites entreprises et indépendants","de":"Kleine Firmen und Freelancer","es":"Pequeñas empresas y autónomos","it":"Piccole imprese e freelance","pt":"Pequenos negócios e freelancers"},
+   egp=(200,1500)),
+}
+DESK_RULES = [("translat","translation"),("subtitl","transcription"),("caption","transcription"),("transcri","transcription"),
+ ("video","video"),("film","video"),("editor","video"),("broadcast","video"),("audio","audio"),("sound","audio"),("music","audio"),
+ ("graphic","design"),("design","design"),("illustrat","design"),("artist","design"),("fashion","design"),("interior","design"),("photograph","design"),
+ ("seo","seo"),("market","seo"),("content","seo"),("copywrit","seo"),("public relation","seo"),("advertis","seo"),("social","seo"),
+ ("research","research"),("scien","research"),("analyst","research"),("statistic","research"),("econom","research"),
+ ("clerk","admin"),("secretar","admin"),("assistant","admin"),("reception","admin"),("data entry","admin"),("bookkeep","admin"),("account","admin")]
+def desk_for(isco, en_lab):
+    low = en_lab.lower()
+    for k, d in DESK_RULES:
+        if k in low: return d
+    g = (isco or "9")[0]
+    return {"1":"research","2":"documents","3":"documents","4":"admin","5":"seo","6":"research","7":"design","8":"admin","9":"admin"}.get(g,"admin")
+
 def slug(n): return "esco-%04d.html" % n
 rows = []
 seen = set()
@@ -103,6 +155,22 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
         ml = MKLAB[lang]
         mktable = "".join('<tr><td>%s</td><td>%s %s</td></tr>' % (ml["n"][m[0]], m[3], (m[2] if lang == "ar" else m[1])) for m in MARKETS)
         mkblock = '<h2>%s</h2><table class="mk">%s</table>' % (ml["h"], mktable)
+        dk = DESK_RULES and desk_for(isco, en_lab)
+        D = DESKS[dk]
+        pmin, pmax = D["egp"]
+        umin, umax = int(round(pmin/47.4)), int(round(pmax/47.4))
+        OFFER_LAB = {"ar":"عرض الخدمة","en":"What we sell","fr":"Notre offre","de":"Unser Angebot","es":"Nuestra oferta","it":"La nostra offerta","pt":"A nossa oferta"}.get(lang,"What we sell")
+        PRICE_LAB = {"ar":"نطاق السعر","en":"Price band","fr":"Fourchette de prix","de":"Preisspanne","es":"Rango de precio","it":"Fascia di prezzo","pt":"Intervalo de preço"}.get(lang,"Price band")
+        BUYER_LAB = {"ar":"مين بيدفع","en":"Who pays","fr":"Qui paie","de":"Wer zahlt","es":"Quién paga","it":"Chi paga","pt":"Quem paga"}.get(lang,"Who pays")
+        DESK_LAB = {"ar":"المكتب المسؤول","en":"Delivery desk","fr":"Équipe responsable","de":"Zuständiges Team","es":"Equipo responsable","it":"Team responsabile","pt":"Equipa responsável"}.get(lang,"Delivery desk")
+        offer_block = ('<h2>%s</h2><p>%s</p>'
+            '<p class="meta"><b>%s:</b> %s – %s %s · $%s – $%s</p>'
+            '<p class="meta"><b>%s:</b> %s</p>'
+            '<p class="meta"><b>%s:</b> %s</p>') % (
+            OFFER_LAB, html.escape(D["deliver"][lang]),
+            PRICE_LAB, format(pmin, ","), format(pmax, ","), "ج.م" if lang=="ar" else pm[1], format(umin,","), format(umax,","),
+            BUYER_LAB, html.escape(D["buyer"][lang]),
+            DESK_LAB, html.escape(D["name"][lang]))
         d = DATA.get(lang, {}).get(uri) or {}
         definition = (d.get("definition") or "").strip()
         if len(definition) > 320: definition = definition[:317].rsplit(" ", 1)[0] + "…"
@@ -157,13 +225,14 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <div class="price">{fromlab} {cur}{eg}</div>
 </div>
 {mkblock}
+{offer_block}
 <h2>{u['get']}</h2>
 <ul><li>{u['only']}</li><li>{u['rev']}</li></ul>
 <p class="meta">{u['pay']}</p>
 <div class="reg"><b>!</b> {u['reg']}</div>
 <h2>{u['inq'] if reg else u['order']}</h2>
 <p class="meta">{ml['mail']}<a href="mailto:studiobela.eg.work@gmail.com">studiobela.eg.work@gmail.com</a></p>
-<p><a class="btn" href="../../order.html?job={quote(ar_lab)}&lang={lang}" rel="noopener">{u['ib'] if reg else u['ob']}</a>
+<p><a class="btn" href="../../order.html?job={quote(ar_lab)}&lang={lang}&desk={dk}&price={pmin}" rel="noopener">{u['ib'] if reg else u['ob']}</a>
 <a class="btn btn2" href="https://wa.me/201016268490" target="_blank" rel="noopener">{u['wa']}</a></p>
 <p class="meta">{u['src']} {html.escape(en_lab)}.</p>
 </main>
