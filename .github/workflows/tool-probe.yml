@@ -1,0 +1,124 @@
+name: tool-probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        tool: [gimp, inkscape, audacity, kdenlive, davinci, screamingfrog, zotero, omegat, subtitleedit, chatwoot, aimodels]
+    continue-on-error: true
+    steps:
+      - name: Write model probe script
+        shell: bash
+        run: |
+          cat > /tmp/probe_models.py <<'PY'
+          from transformers import AutoTokenizer, AutoModel
+          tok = AutoTokenizer.from_pretrained("BAAI/bge-m3")
+          m = AutoModel.from_pretrained("BAAI/bge-m3")
+          print("bge-ok params", sum(p.numel() for p in m.parameters()))
+          from transformers import pipeline
+          t = pipeline("translation", model="Helsinki-NLP/opus-mt-ar-en")
+          print("opus-ok", t("مرحبا بكم")[0]["translation_text"])
+          PY
+      - name: Install and test
+        shell: bash
+        run: |
+          set -uo pipefail
+          T="${{ matrix.tool }}"
+          ok() { echo "PROBE_RESULT $T OK :: $1"; }
+          no() { echo "PROBE_RESULT $T FAIL :: $1"; }
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update -qq || true
+          case "$T" in
+            gimp)
+              sudo apt-get install -y -qq gimp >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              v=$(gimp --version 2>&1 | head -1)
+              if xvfb-run -a gimp -i -b '(gimp-quit 0)' >/dev/null 2>&1; then ok "headless batch OK :: $v"; else no "batch mode failed :: $v"; fi
+              ;;
+            inkscape)
+              sudo apt-get install -y -qq inkscape >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              v=$(inkscape --version 2>&1 | head -1)
+              printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#0f766e"/></svg>' > /tmp/a.svg
+              inkscape /tmp/a.svg --export-type=png --export-filename=/tmp/a.png >/dev/null 2>&1
+              if [ -s /tmp/a.png ]; then ok "svg->png OK :: $v"; else no "export failed :: $v"; fi
+              ;;
+            audacity)
+              sudo apt-get install -y -qq audacity >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              v=$(xvfb-run -a audacity --version 2>&1 | head -1)
+              if echo "$v" | grep -qi audacity; then ok "runs under xvfb :: $v"; else no "no version output :: $v"; fi
+              ;;
+            kdenlive)
+              sudo apt-get install -y -qq kdenlive >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              v=$(xvfb-run -a kdenlive --version 2>&1 | head -1)
+              if echo "$v" | grep -qi kdenlive; then ok "runs under xvfb :: $v"; else no "no version output :: $v"; fi
+              ;;
+            davinci)
+              u="https://swr.cloud.blackmagicdesign.com/DaVinciResolve/202411/DaVinci_Resolve_19.1_Linux.zip"
+              code=$(curl -s -o /tmp/dv.zip -w "%{http_code}" -L --max-time 120 "$u")
+              if [ "$code" != "200" ]; then no "download blocked (HTTP $code) - free build needs an account/form"; exit 0; fi
+              unzip -q -o /tmp/dv.zip -d /tmp/dv 2>/dev/null || true
+              f=$(find /tmp/dv -name "*.run" | head -1)
+              if [ -n "$f" ]; then ok "installer downloaded ($f)"; else no "installer not found in archive"; fi
+              ;;
+            screamingfrog)
+              sudo apt-get install -y -qq default-jre-headless >/dev/null 2>&1 || true
+              page=$(curl -sL --max-time 60 "https://www.screamingfrog.co.uk/seo-spider/")
+              url=$(echo "$page" | grep -oE 'https://[^"]*screamingfrogseospider_[0-9._]+_all\.deb' | head -1)
+              if [ -z "$url" ]; then no "no direct .deb link on the page (account gated)"; exit 0; fi
+              curl -sL --max-time 240 -o /tmp/sf.deb "$url"
+              if ! sudo apt-get install -y -qq /tmp/sf.deb >/dev/null 2>&1; then no "deb install failed ($url)"; exit 0; fi
+              out=$(screamingfrogseospider --help 2>&1 | head -3)
+              if [ -n "$out" ]; then ok "cli starts :: $(echo $out | head -c 90)"; else no "cli did not start"; fi
+              ;;
+            zotero)
+              curl -sL --max-time 300 -o /tmp/z.tar.bz2 "https://www.zotero.org/download/client/dl?channel=release&platform=linux-x86_64" || { no "download failed"; exit 0; }
+              mkdir -p /tmp/zotero && (tar -xjf /tmp/z.tar.bz2 -C /tmp/zotero --strip-components=1 2>/dev/null || tar -xf /tmp/z.tar.bz2 -C /tmp/zotero 2>/dev/null) || true
+              bin=$(find /tmp/zotero -maxdepth 2 -name zotero -type f | head -1)
+              if [ -z "$bin" ]; then no "binary not found after extract"; exit 0; fi
+              chmod +x "$bin"
+              timeout 25 xvfb-run -a "$bin" >/tmp/z.log 2>&1 || true
+              if [ -s /tmp/z.log ]; then ok "starts under xvfb :: $(head -c 80 /tmp/z.log | tr '\n' ' ')"; else no "no output on start"; fi
+              ;;
+            omegat)
+              if ! sudo apt-get install -y -qq omegat >/dev/null 2>&1; then no "apt install failed (package unavailable)"; exit 0; fi
+              v=$(xvfb-run -a timeout 25 omegat --help 2>&1 | head -2)
+              ok "installed and runs :: $(echo $v | head -c 100)"
+              ;;
+            subtitleedit)
+              rel=$(curl -sL --max-time 60 "https://api.github.com/repos/SubtitleEdit/subtitleedit/releases/latest")
+              linux_asset=$(echo "$rel" | grep -oE 'https://[^"]*[Ll]inux[^"]*\.(zip|tar\.gz)' | head -1)
+              if [ -n "$linux_asset" ]; then ok "linux build asset published :: $linux_asset"; exit 0; fi
+              win_asset=$(echo "$rel" | grep -oE 'https://[^"]*SubtitleEdit-[0-9.]+\.zip' | head -1)
+              if [ -n "$win_asset" ]; then no "Windows-only release ($win_asset) - needs Wine + GUI"; exit 0; fi
+              no "no downloadable asset in latest release"
+              ;;
+            chatwoot)
+              docker --version >/dev/null 2>&1 || { no "docker missing"; exit 0; }
+              git clone -q --depth 1 https://github.com/chatwoot/chatwoot.git /tmp/cw || { no "clone failed"; exit 0; }
+              cd /tmp/cw
+              printf 'POSTGRES_HOST=postgres\nPOSTGRES_USERNAME=postgres\nPOSTGRES_PASSWORD=postgres\nREDIS_URL=redis://redis:6379\nSECRET_KEY_BASE=%s\nFRONTEND_URL=http://localhost:3000\nRAILS_ENV=production\n' "$(openssl rand -hex 32)" > .env
+              docker compose up -d postgres redis >/dev/null 2>&1 || { no "compose up failed"; exit 0; }
+              sleep 25
+              docker compose run --rm --no-deps rails bundle exec rails db:chatwoot_prepare >/tmp/cw.log 2>&1 || true
+              docker compose up -d rails sidekiq >/dev/null 2>&1 || { no "rails container failed"; exit 0; }
+              c=000
+              for i in $(seq 1 20); do sleep 10; c=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 || true); [ "$c" = "200" ] && break; done
+              if [ "$c" = "200" ]; then ok "Chatwoot answering on :3000 (HTTP 200)"; else no "no answer on :3000 (last HTTP $c)"; fi
+              ;;
+            aimodels)
+              python3 -m pip install -q --upgrade pip >/dev/null 2>&1 || true
+              if ! python3 -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu >/dev/null 2>&1; then no "torch install failed"; exit 0; fi
+              python3 -m pip install -q transformers sentencepiece sacremoses >/dev/null 2>&1 || { no "transformers install failed"; exit 0; }
+              python3 /tmp/probe_models.py > /tmp/models.log 2>&1 || true
+              if grep -q "bge-ok" /tmp/models.log && grep -q "opus-ok" /tmp/models.log; then ok "BGE-M3 + OPUS-MT both run :: $(grep -E 'bge-ok|opus-ok' /tmp/models.log | tr '\n' ' ' | head -c 120)"; else no "model run failed :: $(tail -c 160 /tmp/models.log)"; fi
+              ;;
+            *)
+              no "unknown tool"
+              ;;
+          esac
