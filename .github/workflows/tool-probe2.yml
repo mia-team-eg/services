@@ -1,0 +1,142 @@
+name: tool-probe2
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 11
+      matrix:
+        tool: [gimp, inkscape, audacity, kdenlive, davinci, screamingfrog, zotero, omegat, subtitleedit, chatwoot, aimodels]
+    continue-on-error: true
+    steps:
+      - name: Write model probe script
+        shell: bash
+        run: |
+          cat > /tmp/probe_models.py <<'PY'
+          import traceback
+          try:
+              from transformers import AutoTokenizer, AutoModel
+              tok = AutoTokenizer.from_pretrained("BAAI/bge-m3")
+              m = AutoModel.from_pretrained("BAAI/bge-m3")
+              import torch
+              with torch.no_grad():
+                  out = m(**tok(["test sentence"], return_tensors="pt"))
+              print("bge-ok dim", out.last_hidden_state.shape[-1])
+          except Exception as e:
+              print("BGE_FAIL", repr(e)[:300])
+          try:
+              from transformers import AutoTokenizer, AutoModelForSeq2SeqLM
+              t = AutoTokenizer.from_pretrained("Helsinki-NLP/opus-mt-ar-en")
+              mm = AutoModelForSeq2SeqLM.from_pretrained("Helsinki-NLP/opus-mt-ar-en")
+              ids = t("مرحبا بكم", return_tensors="pt").input_ids
+              out = mm.generate(ids, max_new_tokens=24)
+              print("opus-ok", t.decode(out[0], skip_special_tokens=True))
+          except Exception as e:
+              print("OPUS_FAIL", repr(e)[:300])
+          PY
+      - name: Install and test
+        shell: bash
+        run: |
+          set +e
+          T="${{ matrix.tool }}"
+          ok() { echo "PROBE_RESULT $T OK :: $1"; }
+          no() { echo "PROBE_RESULT $T FAIL :: $1"; }
+          export DEBIAN_FRONTEND=noninteractive
+          sudo apt-get update -qq >/dev/null 2>&1
+          case "$T" in
+            gimp)
+              sudo apt-get install -y -qq gimp >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              v=$(gimp --version 2>&1 | head -1)
+              if xvfb-run -a gimp -i -b '(gimp-quit 0)' >/dev/null 2>&1; then ok "headless batch OK :: $v"; else no "batch mode failed :: $v"; fi
+              ;;
+            inkscape)
+              sudo apt-get install -y -qq inkscape >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              v=$(inkscape --version 2>&1 | head -1)
+              printf '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" fill="#0f766e"/></svg>' > /tmp/a.svg
+              inkscape /tmp/a.svg --export-type=png --export-filename=/tmp/a.png >/dev/null 2>&1
+              if [ -s /tmp/a.png ]; then ok "svg->png OK :: $v"; else no "export failed :: $v"; fi
+              ;;
+            audacity)
+              sudo apt-get install -y -qq audacity >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              pkg=$(dpkg-query -W -f='${Version}' audacity 2>/dev/null)
+              ( xvfb-run -a bash -c 'audacity >/tmp/au.log 2>&1 & sleep 20; pgrep -f audacity >/dev/null && echo ALIVE' ) > /tmp/au.out 2>&1
+              if grep -q ALIVE /tmp/au.out; then ok "GUI process alive under xvfb (pkg $pkg)"; else no "process did not stay up (pkg $pkg) :: $(tail -c 120 /tmp/au.log)"; fi
+              ;;
+            kdenlive)
+              sudo apt-get install -y -qq kdenlive >/dev/null 2>&1 || { no "apt install failed"; exit 0; }
+              pkg=$(dpkg-query -W -f='${Version}' kdenlive 2>/dev/null)
+              ( xvfb-run -a bash -c 'kdenlive >/tmp/kd.log 2>&1 & sleep 25; pgrep -f kdenlive >/dev/null && echo ALIVE' ) > /tmp/kd.out 2>&1
+              if grep -q ALIVE /tmp/kd.out; then ok "GUI process alive under xvfb (pkg $pkg)"; else no "process did not stay up (pkg $pkg) :: $(tail -c 120 /tmp/kd.log)"; fi
+              ;;
+            davinci)
+              u="https://swr.cloud.blackmagicdesign.com/DaVinciResolve/202411/DaVinci_Resolve_19.1_Linux.zip"
+              code=$(curl -s -o /tmp/dv.zip -w "%{http_code}" -L --max-time 120 "$u")
+              if [ "$code" != "200" ]; then no "download blocked (HTTP $code) - the free build is behind an account/form"; exit 0; fi
+              ok "installer downloaded"; 
+              ;;
+            screamingfrog)
+              sudo apt-get install -y -qq default-jre-headless >/dev/null 2>&1
+              page=$(curl -sL --max-time 60 "https://www.screamingfrog.co.uk/seo-spider/")
+              url=$(echo "$page" | grep -oE 'https?://[^"]+\.deb' | head -1)
+              if [ -z "$url" ]; then no "no .deb link on the page (account gated)"; exit 0; fi
+              curl -sL --max-time 300 -o /tmp/sf.deb "$url"
+              if ! sudo apt-get install -y -qq /tmp/sf.deb >/tmp/sf.log 2>&1; then no "deb install failed ($url)"; exit 0; fi
+              out=$(timeout 60 screamingfrogseospider --help 2>&1 | head -3)
+              if [ -n "$out" ]; then ok "cli starts :: $(echo $out | head -c 100)"; else no "cli did not start"; fi
+              ;;
+            zotero)
+              curl -sL --max-time 300 -o /tmp/z.tar.bz2 "https://www.zotero.org/download/client/dl?channel=release&platform=linux-x86_64"
+              mkdir -p /tmp/zotero && (tar -xjf /tmp/z.tar.bz2 -C /tmp/zotero --strip-components=1 2>/dev/null || tar -xf /tmp/z.tar.bz2 -C /tmp/zotero 2>/dev/null)
+              bin=$(find /tmp/zotero -maxdepth 2 -name zotero -type f | head -1)
+              if [ -z "$bin" ]; then no "binary not found after extract"; exit 0; fi
+              chmod +x "$bin"
+              ( MOZ_DISABLE_CONTENT_SANDBOX=1 xvfb-run -a bash -c "$bin >/tmp/z.log 2>&1 & sleep 25; pgrep -f zotero >/dev/null && echo ALIVE" ) > /tmp/z.out 2>&1
+              if grep -q ALIVE /tmp/z.out; then ok "process alive under xvfb"; else no "did not stay up :: $(tail -c 140 /tmp/z.log)"; fi
+              ;;
+            omegat)
+              if ! sudo apt-get install -y -qq omegat >/tmp/om.log 2>&1; then no "apt install failed (not in repo)"; exit 0; fi
+              jar=$(dpkg -L omegat 2>/dev/null | grep -iE 'OmegaT\.jar$' | head -1)
+              if [ -z "$jar" ]; then no "OmegaT.jar not found after install"; exit 0; fi
+              out=$(cd /tmp && timeout 60 java -jar "$jar" --help 2>&1 | head -3)
+              if [ -n "$out" ]; then ok "runs :: $(echo $out | head -c 100)"; else no "jar did not run :: $jar"; fi
+              ;;
+            subtitleedit)
+              rel=$(curl -sL --max-time 60 "https://api.github.com/repos/SubtitleEdit/subtitleedit/releases/latest")
+              assets=$(echo "$rel" | grep -oE '"name": "[^"]+"' | head -20)
+              linuxx64=$(echo "$assets" | grep -iE 'linux' | grep -iE 'x64|amd64' | head -1)
+              if [ -n "$linuxx64" ]; then ok "Linux x64 asset published :: $linuxx64"; exit 0; fi
+              anylinux=$(echo "$assets" | grep -iE 'linux' | head -1)
+              winonly=$(echo "$assets" | grep -iE '\.zip' | head -1)
+              if [ -n "$anylinux" ]; then no "only a partial Linux build exists ($anylinux); no full desktop build"; exit 0; fi
+              if [ -n "$winonly" ]; then no "Windows-only release ($winonly) - needs Wine + GUI"; exit 0; fi
+              no "no usable asset in the latest release"
+              ;;
+            chatwoot)
+              docker --version >/dev/null 2>&1 || { no "docker missing"; exit 0; }
+              git clone -q --depth 1 https://github.com/chatwoot/chatwoot.git /tmp/cw || { no "clone failed"; exit 0; }
+              cd /tmp/cw
+              printf 'POSTGRES_HOST=postgres\nPOSTGRES_USERNAME=postgres\nPOSTGRES_PASSWORD=postgres\nREDIS_URL=redis://redis:6379\nSECRET_KEY_BASE=%s\nFRONTEND_URL=http://localhost:3000\nRAILS_ENV=production\nNODE_ENV=production\n' "$(openssl rand -hex 32)" > .env
+              docker compose up -d postgres redis >/tmp/cwup.log 2>&1 || { no "compose up failed :: $(tail -c 120 /tmp/cwup.log)"; exit 0; }
+              sleep 30
+              docker compose run --rm --no-deps rails bundle exec rails db:chatwoot_prepare >/tmp/cwdb.log 2>&1
+              docker compose up -d rails sidekiq >/tmp/cwrails.log 2>&1 || { no "rails container failed :: $(tail -c 140 /tmp/cwrails.log)"; exit 0; }
+              c=000
+              for i in $(seq 1 24); do sleep 10; c=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000 || true); [ "$c" = "200" ] && break; done
+              if [ "$c" = "200" ]; then ok "Chatwoot answering on :3000 (HTTP 200)"; else no "no answer on :3000 (last HTTP $c)"; fi
+              ;;
+            aimodels)
+              python3 -m pip install -q --upgrade pip >/dev/null 2>&1
+              if ! python3 -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu >/dev/null 2>&1; then no "torch install failed"; exit 0; fi
+              python3 -m pip install -q transformers sentencepiece sacremoses >/dev/null 2>&1 || { no "transformers install failed"; exit 0; }
+              python3 /tmp/probe_models.py > /tmp/models.log 2>&1
+              if grep -q "bge-ok" /tmp/models.log && grep -q "opus-ok" /tmp/models.log; then ok "$(grep -E 'bge-ok|opus-ok' /tmp/models.log | tr '\n' ' ' | head -c 140)"; else no "$(grep -E 'BGE_FAIL|OPUS_FAIL|Error' /tmp/models.log | head -2 | tr '\n' ' ' | head -c 180)"; fi
+              ;;
+            *)
+              no "unknown tool"
+              ;;
+          esac
