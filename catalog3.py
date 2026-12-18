@@ -171,7 +171,7 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
             '<p class="meta"><b>%s:</b> %s</p>'
             '<p class="meta"><b>%s:</b> %s</p>') % (
             OFFER_LAB, html.escape(D["deliver"][lang]),
-            PRICE_LAB, format(pmin, ","), format(pmax, ","), "ج.م" if lang=="ar" else pm[1], format(umin,","), format(umax,","),
+            PRICE_LAB, format(pmin, ","), format(pmax, ","), "ج.م" if lang=="ar" else "EGP", format(umin,","), format(umax,","),
             BUYER_LAB, html.escape(D["buyer"][lang]),
             DESK_LAB, html.escape(D["name"][lang]))
         d = DATA.get(lang, {}).get(uri) or {}
