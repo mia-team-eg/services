@@ -57,7 +57,13 @@ UI = {
 }
 RTL = {"ar","ur"}
 REG_EN = ["doctor","nurse","midwife","pharmac","dentist","veterinar","lawyer","judge","engineer","teacher","professor","pilot","air traffic","inspector","police","officer","security","auditor","accountant","real estate","psycholog","physiotherap","radiograph","lab assistant","notary","clergy","priest","imam","surveyor","geologist","optometr","surgeon","therapist","paramedic","customs","immigration"]
-PRICE = {"ar":(900,"ج"),"en":(35,"$"),"fr":(35,"€"),"de":(35,"€"),"es":(35,"€"),"it":(35,"€"),"pt":(35,"€"),"tr":(35,"$"),"ru":(35,"$"),"zh":(35,"$"),"hi":(35,"$"),"ur":(35,"$"),"id":(35,"$")}
+MARKETS = [("EG","EGP","ج",900),("SA","SAR","ر.س",70),("AE","AED","د.إ",70),("KW","KWD","د.ك",5.8),("QA","QAR","ر.ق",70),("GLOBAL","USD","$",19),("EU","EUR","€",17)]
+PRIMARY = {"ar":"EG","en":"GLOBAL","fr":"EU","de":"EU","es":"EU","it":"EU","pt":"EU"}
+MKLAB = {
+ "ar": dict(h="الأسعار في أسواق تانية (تحويل معلن من سعر مصر)", n={"EG":"مصر","SA":"السعودية","AE":"الإمارات","KW":"الكويت","QA":"قطر","GLOBAL":"عالمي (دولار)","EU":"أوروبا (يورو)"}),
+ "en": dict(h="Prices in other markets (declared conversion from the EGP base)", n={"EG":"Egypt","SA":"Saudi Arabia","AE":"UAE","KW":"Kuwait","QA":"Qatar","GLOBAL":"Global (USD)","EU":"Europe (EUR)"}),
+}
+MKLAB["fr"]=MKLAB["de"]=MKLAB["es"]=MKLAB["it"]=MKLAB["pt"]=MKLAB["en"]
 
 def slug(n): return "esco-%04d.html" % n
 rows = []
@@ -83,7 +89,11 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
     for lang in LANGS:
         u = UI[lang]
         ar_lab = label(uri, lang, en_lab)
-        eg, cur = PRICE[lang]
+        pm = [m for m in MARKETS if m[0] == PRIMARY[lang]][0]
+        eg, cur = pm[3], pm[2]
+        ml = MKLAB[lang]
+        mktable = "".join('<tr><td>%s</td><td>%s %s</td></tr>' % (ml["n"][m[0]], m[3], m[2]) for m in MARKETS)
+        mkblock = '<h2>%s</h2><table class="mk">%s</table>' % (ml["h"], mktable)
         d = DATA.get(lang, {}).get(uri) or {}
         definition = (d.get("definition") or "").strip()
         if len(definition) > 320: definition = definition[:317].rsplit(" ", 1)[0] + "…"
@@ -99,7 +109,7 @@ for i, (uri, en_lab, isco) in enumerate(rows, 1):
 <title>{html.escape(ar_lab)} — {u['t']}</title>
 <meta name="description" content="{html.escape(ar_lab)}: {html.escape(definition[:150])} {cur}{eg}. {u['pay']}">
 {alts}
-<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Service","name":"{html.escape(ar_lab)}","alternateName":"{html.escape(en_lab)}","description":"{html.escape(definition[:200])}","provider":{{"@type":"Organization","name":"Mia Team","areaServed":["EG","SA","AE","KW","QA","US","EU"]}},"offers":{{"@type":"Offer","price":"{eg}","priceCurrency":"{'EGP' if lang=='ar' else ('EUR' if lang in ('fr','de','es','it','pt') else 'USD')}","availability":"https://schema.org/InStock"}},"url":"{BASE}s/{lang}/{fn}"}}</script>
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Service","name":"{html.escape(ar_lab)}","alternateName":"{html.escape(en_lab)}","description":"{html.escape(definition[:200])}","provider":{{"@type":"Organization","name":"Mia Team","areaServed":["EG","SA","AE","KW","QA","US","EU"]}},"offers":{{"@type":"Offer","price":"{eg}","priceCurrency":"{pm[1]}","availability":"https://schema.org/InStock"}},"url":"{BASE}s/{lang}/{fn}"}}</script>
 <style>
 body{{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;margin:0;background:#f7f8fa;color:#111}}
 .wrap{{max-width:820px;margin:0 auto;padding:0 16px}}
@@ -111,6 +121,8 @@ header.site a{{color:#9fe3d6;text-decoration:none}}
 .btn{{display:inline-block;background:#1f5fd0;color:#fff!important;text-decoration:none;font-weight:800;padding:12px 22px;border-radius:999px;margin:6px 6px 0 0}}
 .btn2{{background:#25d366}}
 .meta{{color:#64748b;font-size:.95em}}
+table.mk{{border-collapse:collapse;width:100%;font-size:.95em;margin:6px 0 14px}}
+table.mk td{{border-bottom:1px solid #e2e8f0;padding:6px 4px}}
 .reg{{border:1px solid #f0c36d;background:#fff8e6;border-radius:10px;padding:10px;margin:10px 0;display:{'block' if reg else 'none'}}}
 footer{{padding:20px 0;color:#64748b;font-size:13px}}
 </style>
@@ -124,6 +136,7 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <p style="margin:8px 0 0">{html.escape(definition)}</p>
 <div class="price">{cur}{eg} · {'2-4 days' if lang!='ar' else '٢–٤ أيام'}</div>
 </div>
+{mkblock}
 <h2>{u['get']}</h2>
 <ul><li>{u['only']}</li><li>{u['rev']}</li></ul>
 <p class="meta">{u['pay']}</p>
