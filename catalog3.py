@@ -43,7 +43,7 @@ def load(lang):
 
 if os.path.exists("data/esco-data.json"):
     _raw = json.load(open("data/esco-data.json", encoding="utf-8"))
-    DATA = {l: {u: {"preferredLabel": v[0], "definition": v[1]} for u, v in d.items()} for l, d in _raw.items()}
+    DATA = {l: {u: {"preferredLabel": v[0], "definition": v[1], "regulated": (v[2] if len(v) > 2 else None)} for u, v in d.items()} for l, d in _raw.items()}
     print("data bundled", {k: len(v) for k, v in DATA.items()})
 else:
     DATA = {l: load(l) for l in LANGS}
@@ -146,7 +146,9 @@ sitemaps = {}
 legacy = []
 for i, (uri, en_lab, isco) in enumerate(rows, 1):
     fn = slug(i)
-    reg = any(k in en_lab.lower() for k in REG_EN)
+    _en = DATA.get("en", {}).get(uri) or {}
+    _off = _en.get("regulated")
+    reg = bool(_off) if _off is not None else any(k in en_lab.lower() for k in REG_EN)
     for lang in LANGS:
         u = UI[lang]
         ar_lab = label(uri, lang, en_lab)
