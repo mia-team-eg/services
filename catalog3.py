@@ -9,6 +9,9 @@ open(os.path.join(OUT, KEY + ".txt"), "w").write(KEY)
 for f in os.listdir("."):
     if f.startswith("google") and f.endswith(".html"):
         open(os.path.join(OUT, f), "w").write(open(f, encoding="utf-8").read())
+if os.path.isdir("media"):
+    import shutil
+    shutil.copytree("media", os.path.join(OUT, "media"), dirs_exist_ok=True)
 
 
 ZIP = "https://ec.europa.eu/esco/download/ESCO%20dataset%20-%20v1.2.1%20-%20classification%20-{LANG}%20-%20csv.zip"
@@ -29,7 +32,12 @@ def load(lang):
             return {r["conceptUri"]: r for r in csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8"))}
     return {}
 
-DATA = {l: load(l) for l in LANGS}
+if os.path.exists("data/esco-data.json"):
+    _raw = json.load(open("data/esco-data.json", encoding="utf-8"))
+    DATA = {l: {u: {"preferredLabel": v[0], "definition": v[1]} for u, v in d.items()} for l, d in _raw.items()}
+    print("data bundled", {k: len(v) for k, v in DATA.items()})
+else:
+    DATA = {l: load(l) for l in LANGS}
 en = DATA["en"]
 
 UI = {
