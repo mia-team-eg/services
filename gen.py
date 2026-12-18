@@ -54,3 +54,4 @@ open(os.path.join(OUT,"index.html"),"w",encoding="utf-8").write(
  "</ul></body></html>")
 open(os.path.join(OUT,".nojekyll"),"w").write("")
 print("pages",len(index))
+# trigger build 2
