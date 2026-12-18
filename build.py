@@ -1,0 +1,162 @@
+import csv, io, os, re, zipfile, urllib.request, html, json
+
+LANGS = ["ar","en","fr","de","es","it","pt","tr","ru","zh","hi","ur","id"]
+BASE = "https://mia-team-eg.github.io/services/"
+KEY = "8f3c9a1d7b2e4f6a9c0d1e2f3a4b5c6d"
+OUT = "_site"
+os.makedirs(OUT, exist_ok=True)
+open(os.path.join(OUT, KEY + ".txt"), "w").write(KEY)
+for f in os.listdir("."):
+    if f.startswith("google") and f.endswith(".html"):
+        open(os.path.join(OUT, f), "w").write(open(f, encoding="utf-8").read())
+
+
+ZIP = "https://ec.europa.eu/esco/download/ESCO%20dataset%20-%20v1.2.1%20-%20classification%20-%s%20-%20csv.zip"
+
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    return urllib.request.urlopen(req, timeout=300).read()
+
+def load(lang):
+    try:
+        z = zipfile.ZipFile(io.BytesIO(fetch(ZIP % lang)))
+    except Exception as e:
+        print("fail", lang, e)
+        return {}
+    name = "occupations_%s.csv" % lang
+    for n in z.namelist():
+        if n.endswith(name):
+            return {r["conceptUri"]: r for r in csv.DictReader(io.TextIOWrapper(z.open(n), encoding="utf-8"))}
+    return {}
+
+DATA = {l: load(l) for l in LANGS}
+en = DATA["en"]
+
+UI = {
+ "ar": dict(t="خدمة رقمية من فريق ميا", get="بتستلم إيه بالظبط", only="مخرج رقمي فقط، بيتسلّم أونلاين", rev="جولة تعديلات واحدة مجانية بعد التسليم", pay="الدفع عند التسليم — مفيش دفع مقدم.", order="الطلب", inq="استفسار", ob="اطلب من الفورم (دقيقة واحدة)", ib="ابعت استفسار (دقيقة واحدة)", wa="واتساب", reg="المهنة دي منظّمة في بعض الدول. بنسلّم ملف رقمي فقط، وأي تنفيذ يخضع لترخيصك أو لمصدر محلي معتمد.", src="اسم المهنة من تصنيف ESCO الرسمي v1.2.1 (المفوضية الأوروبية).", cat="فهرس الخدمات"),
+ "en": dict(t="digital service by Mia Team", get="What you get", only="A digital deliverable only, delivered online", rev="One free revision round after delivery", pay="Payment on delivery — no upfront payment.", order="Order", inq="Inquiry", ob="Order via the form (1 minute)", ib="Send an inquiry (1 minute)", wa="WhatsApp", reg="This occupation is regulated in some countries. We deliver a digital file only; any practice requires your licence or an approved local source.", src="Occupation name from the official ESCO classification v1.2.1 (European Commission).", cat="Service catalogue"),
+ "fr": dict(t="service numérique par Mia Team", get="Ce que vous recevez", only="Un livrable numérique uniquement, livré en ligne", rev="Une révision gratuite après livraison", pay="Paiement à la livraison — aucun paiement d'avance.", order="Commander", inq="Demande", ob="Commander via le formulaire (1 minute)", ib="Envoyer une demande (1 minute)", wa="WhatsApp", reg="Cette profession est réglementée dans certains pays. Nous livrons uniquement un fichier numérique; toute pratique exige votre licence ou une source locale agréée.", src="Nom de la profession issu de la classification officielle ESCO v1.2.1 (Commission européenne).", cat="Catalogue de services"),
+ "de": dict(t="digitale Leistung von Mia Team", get="Was Sie erhalten", only="Nur ein digitales Ergebnis, online geliefert", rev="Eine kostenlose Korrekturrunde nach Lieferung", pay="Zahlung bei Lieferung — keine Vorauszahlung.", order="Bestellen", inq="Anfrage", ob="Über das Formular bestellen (1 Minute)", ib="Anfrage senden (1 Minute)", wa="WhatsApp", reg="Dieser Beruf ist in einigen Ländern reguliert. Wir liefern nur eine digitale Datei; jede Ausübung erfordert Ihre Lizenz oder eine anerkannte lokale Quelle.", src="Berufsbezeichnung aus der offiziellen ESCO-Klassifikation v1.2.1 (Europäische Kommission).", cat="Dienstleistungskatalog"),
+ "es": dict(t="servicio digital de Mia Team", get="Qué recibes", only="Solo un entregable digital, entregado en línea", rev="Una ronda de revisión gratuita tras la entrega", pay="Pago contra entrega — sin pago por adelantado.", order="Pedir", inq="Consulta", ob="Pedir por el formulario (1 minuto)", ib="Enviar una consulta (1 minuto)", wa="WhatsApp", reg="Esta profesión está regulada en algunos países. Entregamos solo un archivo digital; cualquier ejercicio requiere tu licencia o una fuente local aprobada.", src="Nombre de la profesión de la clasificación oficial ESCO v1.2.1 (Comisión Europea).", cat="Catálogo de servicios"),
+ "it": dict(t="servizio digitale di Mia Team", get="Cosa ricevi", only="Solo un output digitale, consegnato online", rev="Un giro di revisione gratuito dopo la consegna", pay="Pagamento alla consegna — nessun anticipo.", order="Ordina", inq="Richiesta", ob="Ordina dal modulo (1 minuto)", ib="Invia una richiesta (1 minuto)", wa="WhatsApp", reg="Questa professione è regolamentata in alcuni paesi. Consegniamo solo un file digitale; qualsiasi esercizio richiede la tua licenza o una fonte locale approvata.", src="Nome della professione dalla classificazione ufficiale ESCO v1.2.1 (Commissione europea).", cat="Catalogo dei servizi"),
+ "pt": dict(t="serviço digital da Mia Team", get="O que recebe", only="Apenas um resultado digital, entregue online", rev="Uma revisão gratuita após a entrega", pay="Pagamento na entrega — sem pagamento adiantado.", order="Encomendar", inq="Consulta", ob="Encomendar pelo formulário (1 minuto)", ib="Enviar uma consulta (1 minuto)", wa="WhatsApp", reg="Esta profissão é regulamentada em alguns países. Entregamos apenas um ficheiro digital; qualquer exercício exige a sua licença ou uma fonte local aprovada.", src="Nome da profissão da classificação oficial ESCO v1.2.1 (Comissão Europeia).", cat="Catálogo de serviços"),
+ "tr": dict(t="Mia Team dijital hizmeti", get="Ne alıyorsunuz", only="Yalnızca dijital çıktı, çevrimiçi teslim", rev="Teslimden sonra bir ücretsiz revizyon", pay="Teslimatta ödeme — ön ödeme yok.", order="Sipariş", inq="Danışma", ob="Formdan sipariş ver (1 dakika)", ib="Danışma gönder (1 dakika)", wa="WhatsApp", reg="Bu meslek bazı ülkelerde düzenlemeye tabidir. Yalnızca dijital dosya teslim ediyoruz; her türlü icra sizin lisansınıza veya onaylı yerel kaynağa bağlıdır.", src="Meslek adı resmî ESCO sınıflandırması v1.2.1 (Avrupa Komisyonu).", cat="Hizmet kataloğu"),
+ "ru": dict(t="цифровая услуга от Mia Team", get="Что вы получаете", only="Только цифровой результат, доставка онлайн", rev="Один бесплатный круг правок после сдачи", pay="Оплата при получении — без предоплаты.", order="Заказать", inq="Запрос", ob="Заказать через форму (1 минута)", ib="Отправить запрос (1 минута)", wa="WhatsApp", reg="Эта профессия регулируется в некоторых странах. Мы предоставляем только цифровой файл; любая практика требует вашей лицензии или признанного местного источника.", src="Название профессии из официальной классификации ESCO v1.2.1 (Европейская комиссия).", cat="Каталог услуг"),
+ "zh": dict(t="Mia Team 数字服务", get="你会收到什么", only="仅数字交付物，在线交付", rev="交付后一次免费修改", pay="交付时付款 — 无需预付。", order="下单", inq="咨询", ob="通过表单下单（1分钟）", ib="发送咨询（1分钟）", wa="WhatsApp", reg="该职业在部分国家受监管。我们只交付数字文件；任何执业行为需由你持牌或依据经批准的本地来源。", src="职业名称来自官方 ESCO 分类 v1.2.1（欧盟委员会）。", cat="服务目录"),
+ "hi": dict(t="Mia Team द्वारा डिजिटल सेवा", get="आपको क्या मिलेगा", only="केवल डिजिटल डिलीवरेबल, ऑनलाइन", rev="डिलीवरी के बाद एक मुफ़्त संशोधन", pay="डिलीवरी पर भुगतान — कोई अग्रिम नहीं।", order="ऑर्डर करें", inq="पूछताछ", ob="फ़ॉर्म से ऑर्डर करें (1 मिनट)", ib="पूछताछ भेजें (1 मिनट)", wa="WhatsApp", reg="यह पेशा कुछ देशों में विनियमित है। हम केवल डिजिटल फ़ाइल देते हैं; कोई भी अभ्यास आपके लाइसेंस या स्वीकृत स्थानीय स्रोत के अधीन है।", src="पेशे का नाम आधिकारिक ESCO वर्गीकरण v1.2.1 (यूरोपीय आयोग) से।", cat="सेवा सूची"),
+ "ur": dict(t="Mia Team کی ڈیجیٹل سروس", get="آپ کو کیا ملے گا", only="صرف ڈیجیٹل فائل، آن لائن", rev="ڈیلیوری کے بعد ایک مفت نظرثانی", pay="ڈیلیوری پر ادائیگی — کوئی پیشگی نہیں۔", order="آرڈر کریں", inq="استفسار", ob="فارم سے آرڈر کریں (1 منٹ)", ib="استفسار بھیجیں (1 منٹ)", wa="WhatsApp", reg="یہ پیشہ بعض ممالک میں ضابطے کے تحت ہے۔ ہم صرف ڈیجیٹل فائل دیتے ہیں؛ کسی بھی عمل کے لیے آپ کا لائسنس یا منظور شدہ مقامی ذریعہ ضروری ہے۔", src="پیشے کا نام سرکاری ESCO درجہ بندی v1.2.1 (یورپی کمیشن) سے۔", cat="سروس کیٹلاگ"),
+ "id": dict(t="layanan digital oleh Mia Team", get="Yang Anda terima", only="Hanya hasil digital, dikirim online", rev="Satu putaran revisi gratis setelah pengiriman", pay="Bayar saat pengiriman — tanpa uang muka.", order="Pesan", inq="Pertanyaan", ob="Pesan lewat formulir (1 menit)", ib="Kirim pertanyaan (1 menit)", wa="WhatsApp", reg="Profesi ini diatur di beberapa negara. Kami hanya mengirim berkas digital; praktik apa pun memerlukan lisensi Anda atau sumber lokal yang disetujui.", src="Nama profesi dari klasifikasi resmi ESCO v1.2.1 (Komisi Eropa).", cat="Katalog layanan"),
+}
+RTL = {"ar","ur"}
+REG_EN = ["doctor","nurse","midwife","pharmac","dentist","veterinar","lawyer","judge","engineer","teacher","professor","pilot","air traffic","inspector","police","officer","security","auditor","accountant","real estate","psycholog","physiotherap","radiograph","lab assistant","notary","clergy","priest","imam","surveyor","geologist","optometr","surgeon","therapist","paramedic","customs","immigration"]
+PRICE = {"ar":(900,"ج"),"en":(35,"$"),"fr":(35,"€"),"de":(35,"€"),"es":(35,"€"),"it":(35,"€"),"pt":(35,"€"),"tr":(35,"$"),"ru":(35,"$"),"zh":(35,"$"),"hi":(35,"$"),"ur":(35,"$"),"id":(35,"$")}
+
+def slug(n): return "esco-%04d.html" % n
+rows = []
+seen = set()
+for uri, r in en.items():
+    lab = (r.get("preferredLabel") or "").strip()
+    if not lab or lab in seen: continue
+    seen.add(lab)
+    rows.append((uri, lab, (r.get("iscoGroup") or "9")))
+rows.sort(key=lambda x: x[1])
+
+def label(uri, lang, fallback):
+    d = DATA.get(lang, {}).get(uri)
+    if d and (d.get("preferredLabel") or "").strip():
+        return d["preferredLabel"].strip()
+    return fallback
+
+sitemaps = {}
+legacy = []
+for i, (uri, en_lab, isco) in enumerate(rows, 1):
+    fn = slug(i)
+    reg = any(k in en_lab.lower() for k in REG_EN)
+    for lang in LANGS:
+        u = UI[lang]
+        ar_lab = label(uri, lang, en_lab)
+        eg, cur = PRICE[lang]
+        d = DATA.get(lang, {}).get(uri) or {}
+        definition = (d.get("definition") or "").strip()
+        if len(definition) > 320: definition = definition[:317].rsplit(" ", 1)[0] + "…"
+        if not definition:
+            definition = {"ar":"ملف مكتوب مرتّب في التخصص، جاهز للاستخدام.","en":"A written, well-structured file for this occupation, ready to use."}.get(lang, "A written, well-structured digital file for this occupation, ready to use.")
+        alts = "".join('<link rel="alternate" hreflang="%s" href="%s">' % (l, BASE + "s/%s/%s" % (l, fn)) for l in LANGS)
+        alts += '<link rel="alternate" hreflang="x-default" href="%s">' % (BASE + "s/en/" + fn)
+        page = f"""<!DOCTYPE html>
+<html lang="{lang}" dir="{'rtl' if lang in RTL else 'ltr'}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{html.escape(ar_lab)} — {u['t']}</title>
+<meta name="description" content="{html.escape(ar_lab)}: {html.escape(definition[:150])} {cur}{eg}. {u['pay']}">
+{alts}
+<script type="application/ld+json">{{"@context":"https://schema.org","@type":"Service","name":"{html.escape(ar_lab)}","alternateName":"{html.escape(en_lab)}","description":"{html.escape(definition[:200])}","provider":{{"@type":"Organization","name":"Mia Team","areaServed":["EG","SA","AE","KW","QA","US","EU"]}},"offers":{{"@type":"Offer","price":"{eg}","priceCurrency":"{'EGP' if lang=='ar' else ('EUR' if lang in ('fr','de','es','it','pt') else 'USD')}","availability":"https://schema.org/InStock"}},"url":"{BASE}s/{lang}/{fn}"}}</script>
+<style>
+body{{font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;margin:0;background:#f7f8fa;color:#111}}
+.wrap{{max-width:820px;margin:0 auto;padding:0 16px}}
+header.site{{background:#0b1220;color:#fff;padding:12px 0;font-size:14px}}
+header.site a{{color:#9fe3d6;text-decoration:none}}
+.hero{{background:#0f766e;color:#fff;border-radius:14px;padding:22px;margin:16px 0}}
+.hero h1{{margin:0 0 8px;font-size:1.5em}}
+.price{{font-size:1.15em;font-weight:800;background:#fff;color:#0f766e;display:inline-block;padding:6px 14px;border-radius:999px;margin-top:10px}}
+.btn{{display:inline-block;background:#1f5fd0;color:#fff!important;text-decoration:none;font-weight:800;padding:12px 22px;border-radius:999px;margin:6px 6px 0 0}}
+.btn2{{background:#25d366}}
+.meta{{color:#64748b;font-size:.95em}}
+.reg{{border:1px solid #f0c36d;background:#fff8e6;border-radius:10px;padding:10px;margin:10px 0;display:{'block' if reg else 'none'}}}
+footer{{padding:20px 0;color:#64748b;font-size:13px}}
+</style>
+</head>
+<body>
+<header class="site"><div class="wrap"><a href="{BASE}index.html">{u['cat']}</a></div></header>
+<main class="wrap">
+<div class="hero">
+<h1>{html.escape(ar_lab)}</h1>
+<p style="margin:0">{html.escape(en_lab)}</p>
+<p style="margin:8px 0 0">{html.escape(definition)}</p>
+<div class="price">{cur}{eg} · {'2-4 days' if lang!='ar' else '٢–٤ أيام'}</div>
+</div>
+<h2>{u['get']}</h2>
+<ul><li>{u['only']}</li><li>{u['rev']}</li></ul>
+<p class="meta">{u['pay']}</p>
+<div class="reg"><b>!</b> {u['reg']}</div>
+<h2>{u['inq'] if reg else u['order']}</h2>
+<p><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSffzbNO-K4gz1Rp5qr3lfO8ngZ6KaFRUjCNxDxuvHf8bZ0ABw/viewform" target="_blank" rel="noopener">{u['ib'] if reg else u['ob']}</a>
+<a class="btn btn2" href="https://wa.me/201016268490" target="_blank" rel="noopener">{u['wa']}</a></p>
+<p class="meta">{u['src']} {html.escape(en_lab)}.</p>
+</main>
+<footer class="wrap">Mia Team — فريق ميا</footer>
+</body>
+</html>
+"""
+        path = os.path.join(OUT, "s", lang)
+        os.makedirs(path, exist_ok=True)
+        open(os.path.join(path, fn), "w", encoding="utf-8").write(page)
+        sitemaps.setdefault(lang, []).append(BASE + "s/%s/%s" % (lang, fn))
+    if True:
+        legacy.append((fn, en_lab))
+
+# language index pages
+for lang in LANGS:
+    u = UI[lang]
+    lst = "".join('<li><a href="%s">%s</a></li>' % (sitemaps[lang][i].replace(BASE, ""), label(rows[i][0], lang, rows[i][1])) for i in range(len(rows)))
+    p = os.path.join(OUT, "s", lang)
+    open(os.path.join(p, "index.html"), "w", encoding="utf-8").write(
+        f'<!DOCTYPE html><html lang="{lang}" dir="{"rtl" if lang in RTL else "ltr"}"><head><meta charset="utf-8"><title>{u["cat"]} — Mia Team</title></head><body><h1>{u["cat"]} ({len(rows)})</h1><ul>{lst}</ul></body></html>')
+
+# sitemaps
+for lang, urls in sitemaps.items():
+    open(os.path.join(OUT, "sitemap-%s.xml" % lang), "w", encoding="utf-8").write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+        "".join("<url><loc>%s</loc></url>\n" % x for x in urls) + "</urlset>\n")
+open(os.path.join(OUT, "sitemap_index.xml"), "w", encoding="utf-8").write(
+    '<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    "".join("<sitemap><loc>%ssitemap-%s.xml</loc></sitemap>\n" % (BASE, l) for l in LANGS) + "</sitemapindex>\n")
+open(os.path.join(OUT, "robots.txt"), "w", encoding="utf-8").write("User-agent: *\nAllow: /\nSitemap: " + BASE + "sitemap_index.xml\n")
+
+# root index
+open(os.path.join(OUT, "index.html"), "w", encoding="utf-8").write(
+    '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>Mia Team — كتالوج الخدمات</title></head><body>'
+    '<h1>Mia Team — كتالوج الخدمات (%d مهنة × %d لغة)</h1><ul>%s</ul></body></html>' % (
+        len(rows), len(LANGS), "".join('<li><a href="s/%s/index.html">%s</a></li>' % (l, l) for l in LANGS)))
+print("occupations", len(rows), "pages", len(rows) * len(LANGS))
