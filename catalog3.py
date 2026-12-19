@@ -14,7 +14,7 @@ if os.path.isdir("media"):
     import shutil
     shutil.copytree("media", os.path.join(OUT, "media"), dirs_exist_ok=True)
 import shutil as _sh
-for _d in ("portfolio", "assets"):
+for _d in ("portfolio", "assets", "p"):
     if os.path.isdir(_d):
         _sh.copytree(_d, os.path.join(OUT, _d), dirs_exist_ok=True)
 if os.path.exists("offer.html"):
