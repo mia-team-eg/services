@@ -235,7 +235,7 @@ footer{{padding:20px 0;color:#64748b;font-size:13px}}
 <p class="meta">{u['pay']}</p>
 <div class="reg"><b>!</b> {u['reg']}</div>
 <h2>{u['inq'] if reg else u['order']}</h2>
-<p class="meta">{ml['mail']}<a href="mailto:studiobela.eg.work@gmail.com">studiobela.eg.work@gmail.com</a></p>
+<p class="meta">{ml['mail']}<a href="mailto:miacontent@murena.io">miacontent@murena.io</a></p>
 <p><a class="btn" href="../../order.html?job={quote(ar_lab)}&lang={lang}&desk={dk}&price={pmin}" rel="noopener">{u['ib'] if reg else u['ob']}</a>
 <a class="btn btn2" href="https://wa.me/201016268490" target="_blank" rel="noopener">{u['wa']}</a></p>
 <p class="meta">{u['src']} {html.escape(en_lab)}.</p>
