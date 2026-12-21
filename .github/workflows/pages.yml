@@ -20,6 +20,8 @@ jobs:
           python-version: '3.11'
       - name: Generate pages
         run: python3 catalog3.py
+      - name: Generate articles
+        run: python3 articles.py
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
