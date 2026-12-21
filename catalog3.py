@@ -280,6 +280,14 @@ _home = '''<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Adawat Tools — %d مهنة، خدمة رقمية بسعر معلن</title>
 <meta name="description" content="فهرس 3039 مهنة من تصنيف ESCO، كل مهنة بصفحة فيها الخدمة والسعر وزرار طلب. تسليم رقمي عن بُعد، الدفع عند التسليم.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Adawat Tools">
+<meta property="og:title" content="Adawat Tools — 3039 مهنة، خدمة رقمية بسعر معلن">
+<meta property="og:description" content="فهرس 3039 مهنة من تصنيف ESCO، كل مهنة بصفحة فيها الخدمة والسعر وزرار طلب. تسليم رقمي عن بُعد، الدفع عند التسليم.">
+<meta property="og:url" content="https://mia-team-eg.github.io/services/">
+<meta property="og:locale" content="ar_EG">
+<meta name="twitter:card" content="summary">
+
 <style>body{font-family:system-ui,'Segoe UI',Tahoma,sans-serif;margin:0;background:#faf9f7;color:#1b1b1b;line-height:1.8}
 .wrap{max-width:820px;margin:0 auto;padding:30px 20px 60px}
 h1{font-size:1.7rem;margin:.2em 0 .3em}.lead{font-size:1.03rem;color:#333}
